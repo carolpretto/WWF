@@ -1,0 +1,36 @@
+# ==== Dados brutos e derivados pesados (NÃO versionar) ====
+*.zip
+*.7z
+*.gpkg
+*.tif
+*.tiff
+*.csv
+*.xlsx
+*.docx
+*.pdf
+
+# Shapefiles e sidecars (dados espaciais ficam no disco, não no repo)
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.sbn
+*.sbx
+*.fix
+*.shp.xml
+
+# Diretórios de dados
+CAR_MT/
+CAR_MS/
+export_cep/
+rasters_c11/
+
+# Arquivos derivados
+CAR_Cabeceiras
+footprint_cabeceiras.json
+v1_sample.csv
+
+# Python
+__pycache__/
+*.pyc
