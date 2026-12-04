@@ -27,6 +27,19 @@ por região, e por imóvel rural cadastrado no CAR (FULL e porção DENTRO da pa
 4. **Saída** → tabelas por CAR × ano em hectares (sem porcentagens), preservando códigos
    originais de uso e os agrupamentos da especificação.
 
+## Site de análises (GitHub Pages)
+
+A pasta **`docs/`** contém a página pública do projeto (HTML/JS estático, sem build):
+
+- filtros por **ano**, **classe de uso** e **município**;
+- matriz classe × ano e composição do uso da terra;
+- mapas anuais de uso e de vigor (seção "Acompanhe a mudança");
+- **consulta por CAR ativo** (código completo) com gráficos e downloads em PNG/CSV.
+
+Para publicar: **Settings → Pages → Deploy from a branch → master / /docs**.
+Instruções detalhadas em `docs/LEIA-ME.md`; regeneração dos dados em
+`_tools/build_site_data.py`, `_tools/build_car_lookup.py` e `_tools/render_annual_maps.py`.
+
 ## Dados e privacidade
 
 Os zips, GPKG, tifs e CSVs **não são versionados** (ver `.gitignore`). O repositório
