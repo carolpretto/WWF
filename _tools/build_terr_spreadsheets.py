@@ -4,7 +4,7 @@
   - vigor_cars_ativos: vigor por classe (CARs ativos) — vigor territorial entra quando o GEE concluir
   - ganho_perda_cars_ativos
 """
-import io, sys, os, zipfile
+import io, sys, os, zipfile, json
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 import pandas as pd
 
@@ -21,6 +21,7 @@ ANOS = list(range(1985, 2026))
 VANOS = list(range(2000, 2026))
 
 oficial = pd.read_csv(os.path.join(DOCS_D, 'oficial_uso_biomas.csv'))
+conv_cod = json.load(open(os.path.join(DOCS_D, 'agg_conversoes_codigo.json'), encoding='utf-8'))
 
 vv = pd.read_csv(os.path.join(DL, 'planilha_vigor.csv'), dtype={'cod_imov': str})
 meta_uf = vv[['cod_imov', 'uf']].drop_duplicates('cod_imov')
@@ -86,6 +87,11 @@ def build(col, label, fname):
         uso_cars(comp, col).to_excel(w, sheet_name='uso_cars_ativos', index=False)
         vigor_cars(vig, col).to_excel(w, sheet_name='vigor_cars_ativos', index=False)
         ganho_perda(area, col).to_excel(w, sheet_name='ganho_perda_cars_ativos', index=False)
+        chave = 'biomas' if col == 'bioma' else 'ufs'
+        cc = [r for lst in conv_cod.get(chave, {}).values() for r in lst]
+        pd.DataFrame([{'recorte': r['recorte'], 'ano': r['ano'], 'codigo_destino': r['codigo'],
+                       'classe_destino': r['classe'], 'area_ha': r['ha']} for r in cc]) \
+            .to_excel(w, sheet_name='conversoes_codigo', index=False)
         pd.DataFrame({'nota': [f'Estatísticas por {label}.'] + NOTAS}).to_excel(w, sheet_name='nota', index=False)
     z = os.path.join(DL, fname.replace('.xlsx', '.zip'))
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as zz:
