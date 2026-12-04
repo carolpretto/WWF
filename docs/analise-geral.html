@@ -66,13 +66,19 @@
       Os filtros abaixo mudam apenas os gráficos, indicadores e comparações.</p>
   </div>
   <div class="filters" style="margin-top:10px">
-    <div><label>Município</label><select id="f-mun"><option value="">Todos</option></select></div>
-    <div><label>Bioma</label><select id="f-bio"><option value="">Todos</option></select></div>
+    <div><label>Território</label>
+      <select id="f-nivel">
+        <option value="municipio">Município</option>
+        <option value="estado">Estado</option>
+        <option value="bioma">Bioma</option>
+      </select>
+    </div>
+    <div style="flex:1;min-width:230px"><label>Nome (digite ou selecione)</label>
+      <input id="f-nome" list="f-nomes" placeholder="comece a digitar…">
+      <datalist id="f-nomes"></datalist>
+    </div>
     <div><label>Ano inicial</label><select id="f-ano0"></select></div>
     <div><label>Ano final</label><select id="f-ano1"></select></div>
-    <div><label>Ano de referência</label><select id="f-ref"></select></div>
-    <div><label>Unidade</label><select id="f-unit"><option value="ha">hectares</option><option value="pct">%</option></select></div>
-    <div><label>&nbsp;</label><button class="btn" id="f-clear">Limpar filtros</button></div>
   </div>
   <div class="hint" id="recorte"></div>
 
@@ -276,8 +282,8 @@ function cv(id){
 const fmt = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 0});
 const fmt1 = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const state = {mun:'', bio:'', ano0:1985, ano1:2025, ref:2020, unit:'ha'};
-let REG=null, AM=null, KP=null, MAN=null, BIO=null, AGG=null, AGU=null, CONV=null, CVV=null, PERS=null, BOX=null, VP=null;
+const state = {nivel:'municipio', nome:'', mun:'', bio:'', uf:'', ano0:1985, ano1:2025, ref:2025, unit:'ha'};
+let REG=null, AM=null, KP=null, MAN=null, BIO=null, AGG=null, AGU=null, AGG_UF=null, CONV=null, CVV=null, PERS=null, BOX=null, VP=null;
 let charts = {};
 
 const CORES = {'Pastagem':'#edde8e','Formação Florestal':'#1f8d49','Formação Savânica':'#7dc975',
@@ -307,6 +313,7 @@ async function load(){
   ]);
   AGG = await fetch('data/agg_vigor.json').then(r=>r.json()).catch(()=>null);
   AGU = await fetch('data/agg_uso.json').then(r=>r.json()).catch(()=>null);
+  AGG_UF = await fetch('data/agg_uf.json').then(r=>r.json()).catch(()=>null);
   CONV = await fetch('data/agg_conversoes.json').then(r=>r.json()).catch(()=>null);
   CVV = await fetch('data/agg_conv_vigor.json').then(r=>r.json()).catch(()=>null);
   PERS = await fetch('data/agg_persistencia.json').then(r=>r.json()).catch(()=>null);
