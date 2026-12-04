@@ -42,7 +42,23 @@
     </div>
   </div>
 
-  <div class="filters">
+  <section class="card">
+    <div class="cardhead"><h3>Mapas anuais das cabeceiras</h3><span class="subtle">arraste o ano</span></div>
+    <div class="mapcontrols">
+      <label>Uso e cobertura <input type="range" id="map-uso-ano" min="0" max="0"></label><span class="pill" id="map-uso-label"></span>
+      <label>Vigor da pastagem <input type="range" id="map-vig-ano" min="0" max="0"></label><span class="pill" id="map-vig-label"></span>
+    </div>
+    <div class="grid2" style="margin-top:0">
+      <div><img id="map-uso-img" alt="Mapa de uso e cobertura por ano" style="width:100%;border-radius:8px;border:1px solid var(--line)">
+        <div class="barlegend" id="legenda-uso"></div></div>
+      <div><img id="map-vig-img" alt="Mapa de vigor por ano" style="width:100%;border-radius:8px;border:1px solid var(--line)">
+        <div class="barlegend" id="legenda-vigor"></div></div>
+    </div>
+    <div class="footnote">Os mapas mostram sempre a área completa das cabeceiras. Use os filtros abaixo
+      para escolher o recorte dos indicadores.</div>
+  </section>
+
+  <div class="filters" style="margin-top:18px">
     <div><label>Município</label><select id="f-mun"><option value="">Todos</option></select></div>
     <div><label>Bioma</label><select id="f-bio"><option value="">Todos</option></select></div>
     <div><label>Ano inicial</label><select id="f-ano0"></select></div>
@@ -54,21 +70,6 @@
   <div class="hint" id="recorte"></div>
 
   <div class="kpis" id="kpis"></div>
-
-  <section class="card" style="margin-top:16px">
-    <div class="cardhead"><h3>Mapas anuais</h3><span class="subtle">arraste o ano</span></div>
-    <div class="mapcontrols">
-      <label>Uso e cobertura <input type="range" id="map-uso-ano" min="0" max="0"></label><span class="pill" id="map-uso-label"></span>
-      <label>Vigor da pastagem <input type="range" id="map-vig-ano" min="0" max="0"></label><span class="pill" id="map-vig-label"></span>
-    </div>
-    <div class="grid2">
-      <div><img id="map-uso-img" alt="Mapa de uso e cobertura por ano" style="width:100%;border-radius:8px;border:1px solid var(--line)">
-        <div class="barlegend" id="legenda-uso"></div></div>
-      <div><img id="map-vig-img" alt="Mapa de vigor por ano" style="width:100%;border-radius:8px;border:1px solid var(--line)">
-        <div class="barlegend" id="legenda-vigor"></div></div>
-    </div>
-    <div class="footnote">Resolução de visualização ~700 m/px; os rasters de 30 m são a base de cálculo.</div>
-  </section>
 
   <div class="grid2" style="margin-top:16px">
     <section class="card">
