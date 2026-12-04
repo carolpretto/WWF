@@ -50,7 +50,8 @@ reg_parts = reg_geom.geoms if reg_geom.geom_type == 'MultiPolygon' else [reg_geo
 def polys_of(g):
     return list(g.geoms) if g.geom_type == 'MultiPolygon' else [g]
 
-RAMP = LinearSegmentedColormap.from_list('azul', ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'])
+RAMP = LinearSegmentedColormap.from_list('vigor_baixo',
+    ['#fde2e3', '#fbb9bd', '#fa8e94', '#fa6970', '#d94f57', '#b23b44', '#8a2a33'])
 
 def choropleth(values, title, fname, vmin, vmax, cbar_label, is_pct=True):
     fig, ax = plt.subplots(figsize=(9, 9), dpi=150)
