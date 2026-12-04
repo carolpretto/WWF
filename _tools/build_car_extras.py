@@ -52,6 +52,24 @@ val = low + v[[f'vigor_medio_{y}' for y in anos]].sum(axis=1) + v[[f'vigor_alto_
 v['low_pct'] = np.where(val > 0, 100 * low / val, np.nan)
 pers = v.set_index('cod_imov')['low_pct']
 
+# bbox em coordenadas de pixel dos mapas anuais (uso stride 24; vigor stride 8)
+import geopandas as gpd
+import shapely
+X0, Y0, RES = 4339380.0, 8478810.0, 30.0
+R0, C0 = 1487, 1371          # janela da região na grade 5880/30m
+SUB = gpd.read_file(os.path.join(ROOT, 'CAR_Cabeceiras'), layer='CAR_Cabeceiras').drop_duplicates('cod_imovel')
+SUB = SUB[SUB.ind_status == 'AT'].to_crs(5880)
+bounds = {r.cod_imovel: r.geometry.bounds for r in SUB.itertuples()}
+
+def px_bbox(b, stride, WMAX, HMAX):
+    x0, y0, x1, y1 = b
+    px0 = ((x0 - X0) / RES - C0) / stride
+    px1 = ((x1 - X0) / RES - C0) / stride
+    py0 = ((Y0 - y1) / RES - R0) / stride
+    py1 = ((Y0 - y0) / RES - R0) / stride
+    return [max(0, int(px0)), max(0, int(py0)),
+            min(WMAX, int(np.ceil(px1))), min(HMAX, int(np.ceil(py1)))]
+
 # monta extras por CAR
 extras = {}
 def put(cod, key, val):
@@ -76,6 +94,11 @@ for cod, grp in conv.groupby('cod_imov'):
 for cod, lp in pers.items():
     if pd.notna(lp):
         put(cod, 'pers', round(float(lp), 1))
+
+# recortes nos mapas anuais (uso 986x1256 px; vigor 2959x3768 px)
+for cod, b in bounds.items():
+    put(cod, 'ub', px_bbox(b, 24, 986, 1256))
+    put(cod, 'vb', px_bbox(b, 8, 2959, 3768))
 
 print('CARs com extras:', len(extras))
 
