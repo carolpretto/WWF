@@ -24,9 +24,12 @@ df = df.drop_duplicates('cod_imov')
 years = sorted(int(c[2:]) for c in df.columns if c.startswith('p_') and c[2:].isdigit())
 print('CARs com série:', len(df), '| anos:', years[0], '-', years[-1])
 
-# --- atributos e geometria ---
+# --- atributos e geometria (somente CARs ATIVOS) ---
 sub = gpd.read_file(os.path.join(ROOT, 'CAR_Cabeceiras'), layer='CAR_Cabeceiras').drop_duplicates('cod_imovel')
+sub = sub[sub.ind_status == 'AT']
 sub = sub[sub.cod_imovel.isin(set(df.cod_imov))].copy()
+sub['_a'] = sub.to_crs(5880).area / 1e4
+sub = sub[sub._a >= 0.5]
 sub['g'] = shapely.simplify(sub.geometry.values, 800.0)
 sub = sub[~shapely.is_empty(sub.g.values)]
 g84 = gpd.GeoSeries(sub.g.values, crs=4674).simplify(0.0008)
