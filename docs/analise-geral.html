@@ -105,6 +105,27 @@
   </div>
 
   <section class="card" style="margin-top:16px">
+    <div class="cardhead"><h3>Transições entre classes</h3>
+      <div class="filters" style="margin:0">
+        <div><label>Ano inicial</label><select id="tr-ini"></select></div>
+        <div><label>Ano final</label><select id="tr-fim"></select></div>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:0">
+      <div>
+        <h4 style="font-size:14px;margin:0 0 8px">Matriz origem × destino (ha)</h4>
+        <div class="tablewrap" id="tr-matriz"></div>
+      </div>
+      <div>
+        <h4 style="font-size:14px;margin:0 0 8px">Fluxos (Sankey)</h4>
+        <div id="tr-sankey" style="min-height:340px"></div>
+      </div>
+    </div>
+    <div class="footnote">Transições pixel a pixel entre os anos-âncora disponíveis. A diagonal
+      representa permanência; o Sankey mostra os movimentos (sem permanência).</div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
     <div class="cardhead"><h3>Comparação entre municípios</h3><span class="subtle">soma de áreas; não é média de percentuais</span></div>
     <div class="tablewrap"><table id="t-mun"></table></div>
   </section>
@@ -136,6 +157,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const fmt = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 0});
@@ -372,6 +394,85 @@ function renderAll(){
   });
 
   renderAll(); recorte(); biomas(); mapas();
+})();
+
+// ---------- transições (Sankey + matriz) ----------
+(async () => {
+  const GRP_NOMES = {pastagem:'Pastagem', soja:'Soja', outras_culturas:'Outras culturas',
+    silvicultura:'Silvicultura', mosaico:'Mosaico', vegetacao_nativa:'Vegetação nativa',
+    demais:'Demais classes', nao_obs:'Sem informação'};
+  let TR = null;
+  try { TR = await fetch('data/agg_transicoes.json').then(r => { if(!r.ok) throw 0; return r.json(); }); }
+  catch(e){ document.getElementById('tr-matriz').innerHTML = '<div class="empty">Transições em processamento — disponíveis na próxima atualização.</div>'; return; }
+
+  function recorteTR(){
+    if (state.mun && TR.municipios?.[state.mun]) return TR.municipios[state.mun];
+    if (state.bio && TR.biomas?.[state.bio]) return TR.biomas[state.bio];
+    return TR.regiao || [];
+  }
+
+  const inis = [...new Set(recorteTR().map(r=>r.ini))].sort((a,b)=>a-b);
+  const selIni = $('tr-ini'), selFim = $('tr-fim');
+  function fims(ini){ return [...new Set(recorteTR().filter(r=>r.ini===ini).map(r=>r.fim))].sort((a,b)=>a-b); }
+  function fillFim(){
+    selFim.innerHTML = '';
+    fims(+selIni.value).forEach(y => selFim.add(new Option(y,y)));
+    if (selFim.options.length) selFim.value = selFim.options[selFim.options.length-1].value;
+  }
+  if (inis.length){
+    inis.forEach(y => selIni.add(new Option(y,y)));
+    selIni.value = inis[0]; fillFim();
+  }
+  selIni.addEventListener('change', () => { fillFim(); renderTR(); });
+  selFim.addEventListener('change', renderTR);
+  document.getElementById('f-mun').addEventListener('change', () => {
+    const novas = [...new Set(recorteTR().map(r=>r.ini))].sort((a,b)=>a-b);
+    if (novas.length){ selIni.innerHTML=''; novas.forEach(y=>selIni.add(new Option(y,y))); selIni.value=novas[0]; fillFim(); }
+    renderTR();
+  });
+  document.getElementById('f-bio').addEventListener('change', () => {
+    const novas = [...new Set(recorteTR().map(r=>r.ini))].sort((a,b)=>a-b);
+    if (novas.length){ selIni.innerHTML=''; novas.forEach(y=>selIni.add(new Option(y,y))); selIni.value=novas[0]; fillFim(); }
+    renderTR();
+  });
+
+  function renderTR(){
+    const ini = +selIni.value, fim = +selFim.value;
+    const rows = recorteTR().filter(r => r.ini===ini && r.fim===fim);
+    if (!rows.length){ $('tr-matriz').innerHTML = '<div class="empty">Sem transições para o par selecionado.</div>'; $('tr-sankey').innerHTML=''; return; }
+    const gs = ['pastagem','soja','outras_culturas','silvicultura','mosaico','vegetacao_nativa','demais','nao_obs'];
+    const mat = {};
+    rows.forEach(r => { mat[r.de] = mat[r.de] || {}; mat[r.de][r.para] = (mat[r.de][r.para]||0) + r.ha; });
+    let maxv = 0;
+    gs.forEach(a => gs.forEach(b => { maxv = Math.max(maxv, mat[a]?.[b]||0); }));
+    const shade = v => { const t = maxv ? v/maxv : 0; return `rgba(23,73,62,${0.06 + 0.82*t})`; };
+    let html = '<table><thead><tr><th>De \\ Para</th>' + gs.map(g=>`<th class="num">${GRP_NOMES[g]}</th>`).join('') + '</tr></thead><tbody>';
+    gs.forEach(a => {
+      html += `<tr><td><strong>${GRP_NOMES[a]}</strong></td>` + gs.map(b => {
+        const v = mat[a]?.[b] || 0;
+        return `<td class="num" style="background:${v>0?shade(v):'transparent'};color:${v>0?(v/maxv>0.55?'#fff':'inherit'):'#bbb'}">${v?fmt(v):'–'}</td>`;
+      }).join('') + '</tr>';
+    });
+    $('tr-matriz').innerHTML = html + '</tbody></table>';
+
+    const links = rows.filter(r => r.de !== r.para && r.ha >= 100);
+    const nodes = gs.filter(g => links.some(l=>l.de===g||l.para===g));
+    const idx = g => nodes.indexOf(g);
+    const colors = {pastagem:'#edde8e', soja:'#f2a600', outras_culturas:'#d5a6bd', silvicultura:'#7a5900',
+      mosaico:'#ffefc3', vegetacao_nativa:'#1f8d49', demais:'#d6271e', nao_obs:'#c9cfc9'};
+    Plotly.newPlot('tr-sankey', [{
+      type:'sankey', orientation:'h',
+      node:{label:nodes.map(n=>GRP_NOMES[n]), color:nodes.map(n=>colors[n]), pad:14, thickness:16,
+            line:{color:'#ffffff', width:1}},
+      link:{source:links.map(l=>idx(l.de)), target:links.map(l=>idx(l.para)),
+            value:links.map(l=>l.ha),
+            label:links.map(l=>fmt(l.ha)+' ha'),
+            color:links.map(l=>'rgba(23,73,62,0.22)')}
+    }], {margin:{l:10,r:10,t:10,b:10}, font:{family:'Segoe UI, system-ui', size:12, color:'#172e29'},
+         paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)'},
+        {displayModeBar:false, responsive:true});
+  }
+  if (inis.length) renderTR();
 })();
 </script>
 </body>
