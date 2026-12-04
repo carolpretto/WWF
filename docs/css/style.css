@@ -254,3 +254,23 @@ tbody tr:hover{background:#f9fbfa}
 .vals i{width:10px;height:10px;border-radius:2px;display:inline-block;border:1px solid rgba(0,0,0,.08)}
 .vals b{color:var(--dark);font-weight:650}
 
+
+/* abertura: caber até os indicadores na primeira tela */
+.home .homehero.hero-green{min-height:300px;padding:26px 28px}
+.home .hero-green .homeintro h2{font-size:clamp(26px,3vw,36px);margin:6px 0 10px}
+.home .hero-green .homeintro p{font-size:14px}
+.home .hero-green .homeart{height:240px}
+.home .homechoice{margin:12px 0 8px}
+.home .homecard{padding:14px 16px;gap:5px}
+.home .homecard p{font-size:12.5px}
+.home .homecard ul{display:none}
+.home .homecard .btn{padding:8px 12px;font-size:12.5px}
+.home .homeicon{width:34px;height:34px}
+.home .homegrid{gap:12px}
+.home .kpis.compact{margin:10px 0 6px}
+.home .kpis.compact .kpi{padding:8px 12px}
+.home .kpis.compact .num{font-size:16px}
+.home .homefooter{padding:8px 14px;margin-top:10px;font-size:12px}
+@media (max-height:900px){.home .hero-green .homeart{height:180px}.home .homehero.hero-green{min-height:240px}}
+@media (max-height:780px){.home .homechoice{display:none}}
+

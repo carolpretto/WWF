@@ -29,9 +29,9 @@
 <main>
   <div class="notice" role="note">
     <span aria-hidden="true">⚠</span>
-    <span><strong>Vigor:</strong> não é diagnóstico de degradação; plantas daninhas podem manter o vigor alto.
-      <strong>Áreas:</strong> estimativas raster podem diferir da área vetorial do CAR.
-      <a href="metodologia.html">Metodologia e limitações</a>.</span>
+    <span><strong>Limitações:</strong> o vigor vegetativo não é um diagnóstico de degradação — ele se
+      relaciona sobretudo a sinais de degradação biológica (exposição do solo), e plantas daninhas podem
+      manter o vigor alto. <a href="metodologia.html">Ver metodologia e limitações</a>.</span>
   </div>
 
   <div class="pagehead">
@@ -157,6 +157,24 @@
   <section class="card" style="margin-top:16px">
     <div class="cardhead"><h3>Comparação entre municípios</h3><span class="subtle">soma de áreas; não é média de percentuais</span></div>
     <div class="tablewrap"><table id="t-mun"></table></div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <div class="cardhead"><h3>Ranking de municípios</h3>
+      <div class="filters" style="margin:0">
+        <div><label>Métrica (ano de referência)</label>
+          <select id="rank-metric">
+            <option value="pastagem">Pastagem (ha)</option>
+            <option value="soja">Soja (ha)</option>
+            <option value="outras_culturas">Outras culturas (ha)</option>
+            <option value="vegetacao_nativa">Vegetação nativa (ha)</option>
+            <option value="low">Pasto em baixo vigor (%)</option>
+          </select></div>
+      </div>
+    </div>
+    <div id="rank" style="min-height:360px"></div>
+    <div class="footnote">Barras horizontais, top 15 municípios; valores do ano de referência selecionado.
+      Fonte: planilhas por CAR agregadas por município de registro do imóvel.</div>
   </section>
 
   <div class="grid2" style="margin-top:16px">
@@ -546,6 +564,38 @@ function renderScatter(){
   }, {displayModeBar:false, responsive:true});
 }
 
+function renderRanking(){
+  if (!AGG && !AGU) return;
+  const metric = document.getElementById('rank-metric').value;
+  const ref = String(state.ref);
+  const idx = state.ref - (AGU?.anos?.[0] ?? 1985);
+  const muns = new Set([...Object.keys(AGG?.municipios || {}), ...Object.keys(AGU?.municipios || {})]);
+  const rows = [];
+  muns.forEach(m => {
+    const a = findKey(AGG?.municipios, m);
+    const u = findKey(AGU?.municipios, m);
+    let v = null;
+    if (metric === 'pastagem') v = a?.serie?.[ref]?.pasto_ha ?? null;
+    else if (metric === 'low') {
+      const s = a?.serie?.[ref];
+      if (s) { const t = (s.baixo_ha||0)+(s.medio_ha||0)+(s.alto_ha||0); v = t ? 100*(s.baixo_ha||0)/t : null; }
+    } else if (u?.composicao?.[metric]) v = u.composicao[metric][idx] ?? null;
+    if (v != null && v > 0) rows.push({ mun: m, v: v });
+  });
+  rows.sort((x, y) => y.v - x.v);
+  const top = rows.slice(0, 15).reverse();
+  const sufixo = metric === 'low' ? '%' : ' ha';
+  Plotly.newPlot('rank', [{
+    type:'bar', orientation:'h', x: top.map(r => r.v), y: top.map(r => r.mun),
+    marker: {color: top.map(r => (state.mun && r.mun.toLowerCase() === state.mun.toLowerCase()) ? '#17493e' : '#3d7d5f')},
+    text: top.map(r => fmt1(r.v) + sufixo), textposition:'auto',
+    hovertemplate: '%{y}: %{x:,.1f}<extra></extra>'
+  }], {margin:{l:130,r:20,t:10,b:34}, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+      font:{family:'Segoe UI, system-ui', size:11, color:'#172e29'},
+      xaxis:{title:(sufixo==='%'?'% do pasto em baixo vigor':'hectares'), gridcolor:'#e7efe9'},
+      yaxis:{automargin:true}}, {displayModeBar:false, responsive:true});
+}
+
 function tabelaMunicipios(){
   const ref = String(state.ref);
   let rows = [];
@@ -623,7 +673,7 @@ function recorte(){
 function renderAll(){
   kpis(); chartComposicao(); chartEvolucao(); chartClasses(); chartSaldo();
   chartVigorBar(); chartVigorLine(); chartConversao(); chartConvVigor(); chartPersistencia();
-  renderBoxMun(); renderScatter();
+  renderBoxMun(); renderScatter(); renderRanking();
   tabelaMunicipios(); recorte();
 }
 
@@ -641,6 +691,7 @@ function renderAll(){
   $('f-ano1').addEventListener('change', e => { state.ano1 = +e.target.value; recorte(); });
   $('f-ref').addEventListener('change', e => { state.ref = +e.target.value; renderAll(); });
   $('f-unit').addEventListener('change', e => { state.unit = e.target.value; renderAll(); });
+  $('rank-metric').addEventListener('change', renderRanking);
   $('f-clear').addEventListener('click', () => {
     state.mun=''; state.bio=''; state.ano0=1985; state.ano1=2025; state.ref=2020; state.unit='ha';
     $('f-mun').value=''; $('f-bio').value=''; $('f-ano0').value=1985; $('f-ano1').value=2025;

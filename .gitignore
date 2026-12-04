@@ -35,3 +35,8 @@ v1_sample.csv
 __pycache__/
 *.pyc
 docs/downloads/*.csv
+
+# exceções: planilhas de download publicadas
+!docs/downloads/*.zip
+!docs/downloads/*.xlsx
+
