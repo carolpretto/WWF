@@ -1,0 +1,11 @@
+import io, sys
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
+t = open(r'C:\Users\anaca\Desktop\WWF\docs\analise-geral.html', encoding='utf-8').read()
+print('map-uso-img:', t.count('id="map-uso-img"'))
+print('map-vig-img:', t.count('id="map-vig-img"'))
+print('f-mun antes dos mapas?', t.find('id="f-mun"') < t.find('id="map-uso-img"'))
+print('composicao depois dos filtros?', t.find('c-composicao') > t.find('id="f-mun"'))
+print('secoes card:', t.count('<section class="card'))
+print('estilo quebrado:', 'var(--line)">' in t or 'var(--line)' not in t)
+i = t.find('Mapas anuais das cabeceiras')
+print(t[i-120:i+120].replace('\n', ' | '))
