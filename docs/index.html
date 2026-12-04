@@ -1,0 +1,525 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pastagens nas Cabeceiras do Pantanal</title>
+<meta name="description" content="AnÃ¡lise da dinÃ¢mica das pastagens nas regiÃµes de cabeceiras do Pantanal (MT/MS) com base na ColeÃ§Ã£o 11 do MapBiomas.">
+<style>
+  :root {
+    color-scheme: light;
+    --page:#f9f9f9; --surface-1:#ffffff; --text-primary:#191919; --text-secondary:#666666;
+    --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,.10);
+    --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --series-4:#f2a600;
+    --series-5:#ee7fac; --series-6:#008a17;
+    --ord-1:#84b9f3; --ord-2:#338ced; --ord-3:#1b64be;
+    --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d;
+    --maxw:1080px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page:#0b0b0b; --surface-1:#191919; --text-primary:#efefef; --text-secondary:#9c9c9c;
+      --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10);
+      --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --series-4:#d28e05;
+      --series-5:#e24d8b; --series-6:#0aac23;
+      --ord-1:#1757ac; --ord-2:#338ced; --ord-3:#6aabf1;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--text-primary);
+       font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 16px}
+  header.hero{padding:56px 0 24px}
+  .eyebrow{color:var(--text-secondary);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+  h1{font-size:clamp(26px,4vw,40px);line-height:1.15;margin:8px 0 12px;font-weight:650}
+  .lede{color:var(--text-secondary);font-size:17px;max-width:74ch;margin:0}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .badge{font-size:12.5px;color:var(--text-secondary);border:1px solid var(--border);
+         padding:4px 10px;border-radius:999px;background:var(--surface-1)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:32px 0 8px}
+  .kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+  .kpi .v{font-size:28px;font-weight:650;letter-spacing:-.01em}
+  .kpi .l{color:var(--text-secondary);font-size:13px;margin-top:2px}
+  section{margin:44px 0}
+  h2{font-size:22px;margin:0 0 4px;font-weight:650}
+  .sub{color:var(--text-secondary);font-size:14.5px;margin:0 0 16px;max-width:80ch}
+  .card{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:16px 16px 12px}
+  .chart{position:relative;height:320px}
+  .chart.tall{height:390px}
+  figcaption{color:var(--text-secondary);font-size:12.5px;margin-top:8px}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+  .filters label{font-size:12.5px;color:var(--text-secondary);display:block;margin-bottom:2px}
+  select,input[type=text]{font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;
+       border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
+  select{max-width:260px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:840px){.grid2{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--grid);white-space:nowrap}
+  th{color:var(--text-secondary);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .hm-wrap{overflow-x:auto}
+  .hm td{padding:4px 6px;font-size:11.5px;border:none;color:var(--text-secondary)}
+  .hm td.cell{border-radius:3px;color:transparent;min-width:26px;height:18px}
+  .hm-legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);margin-top:8px}
+  .hm-legend .bar{height:10px;width:180px;border-radius:4px;
+     background:linear-gradient(90deg,#cce3fd,#9dc8f7,#6aabf1,#338ced,#2370cd,#1757ac,#0e3d7e)}
+  img.map{width:100%;height:auto;border-radius:10px;display:block}
+  .note{background:var(--surface-1);border:1px solid var(--border);border-left:3px solid var(--serious);
+        border-radius:8px;padding:12px 14px;font-size:14px;color:var(--text-secondary)}
+  .methods p{color:var(--text-secondary);font-size:14.5px;max-width:85ch}
+  footer{padding:40px 0 60px;color:var(--text-secondary);font-size:13px}
+  a{color:var(--series-1)}
+  .dl{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .btn{display:inline-block;font-size:13.5px;text-decoration:none;color:var(--text-primary);cursor:pointer;
+       border:1px solid var(--border);border-radius:8px;padding:7px 12px;background:var(--surface-1)}
+  .btn:hover{border-color:var(--axis)}
+  #car-panel{display:none}
+  .car-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
+  .car-code{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--text-secondary);word-break:break-all}
+  .car-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+  @media(max-width:840px){.car-grid{grid-template-columns:1fr}}
+  canvas#car-map{width:100%;max-width:420px;height:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface-1)}
+  .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--text-secondary)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">WWF-Brasil Â· SC 006284 Â· LAPIG-UFG</div>
+    <h1>Pastagens nas Cabeceiras do Pantanal</h1>
+    <p class="lede">DinÃ¢mica da extensÃ£o, do vigor e da conversÃ£o das pastagens na porÃ§Ã£o alta da
+      Bacia do Alto Paraguai (MT/MS), com base na ColeÃ§Ã£o 11 do MapBiomas (30 m) â€” na paisagem,
+      por municÃ­pio e por imÃ³vel rural do CAR.</p>
+    <div class="badges">
+      <span class="badge">MapBiomas Col. 11</span>
+      <span class="badge">30 m</span>
+      <span class="badge" id="badge-anos">Uso: 1985â€“2020</span>
+      <span class="badge">Vigor: 2000â€“2025 (amostra de CARs)</span>
+      <span class="badge">SICAR Â· 30/11/2026</span>
+    </div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section>
+    <h2>Explore por ano e por classe</h2>
+    <p class="sub">Escolha um ano e uma classe de uso da terra â€” ou um municÃ­pio â€” para ver os nÃºmeros correspondentes.</p>
+    <div class="filters">
+      <div><label for="f-ano">Ano</label><select id="f-ano"></select></div>
+      <div><label for="f-classe">Classe</label><select id="f-classe"></select></div>
+      <div><label for="f-mun">MunicÃ­pio (amostra de CARs)</label><select id="f-mun"><option value="">Todos</option></select></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="chart" id="c-classe"></div>
+        <figcaption id="cap-classe"></figcaption>
+      </div>
+      <div class="card">
+        <div class="chart" id="c-mun"></div>
+        <figcaption id="cap-mun"></figcaption>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Matriz classe Ã— ano</h2>
+    <p class="sub">Hectares por classe de uso da terra em cada ano da sÃ©rie â€” a cÃ©lula mais escura Ã© a maior Ã¡rea.</p>
+    <div class="card"><div class="hm-wrap"><table class="hm" id="heatmap"></table></div>
+      <div class="hm-legend"><span>0</span><div class="bar"></div><span id="hm-max">mÃ¡x</span><span>ha</span></div>
+    </div>
+  </section>
+
+  <section id="sec-mapas" style="display:none">
+    <h2>Acompanhe a mudanÃ§a no territÃ³rio</h2>
+    <p class="sub">Escolha um ano para ver a paisagem naquele momento â€” uso e cobertura (classes do
+      MapBiomas) e vigor da pastagem. ResoluÃ§Ã£o de visualizaÃ§Ã£o (~700 m/px); os rasters de 30 m
+      sÃ£o os arquivos de trabalho.</p>
+    <div class="grid2">
+      <div class="card">
+        <div class="filters" style="align-items:flex-end">
+          <div style="flex:1"><label for="map-uso-ano">Uso e cobertura â€” ano</label>
+            <input type="range" id="map-uso-ano" min="0" max="0" style="width:100%"></div>
+          <span class="pill" id="map-uso-label"></span>
+        </div>
+        <img class="map" id="map-uso-img" alt="Mapa de uso e cobertura por ano">
+        <div class="hm-legend" id="legenda-uso" style="flex-wrap:wrap;gap:10px"></div>
+      </div>
+      <div class="card">
+        <div class="filters" style="align-items:flex-end">
+          <div style="flex:1"><label for="map-vig-ano">Vigor da pastagem â€” ano</label>
+            <input type="range" id="map-vig-ano" min="0" max="0" style="width:100%"></div>
+          <span class="pill" id="map-vig-label"></span>
+        </div>
+        <img class="map" id="map-vig-img" alt="Mapa de vigor da pastagem por ano">
+        <div class="hm-legend" id="legenda-vigor" style="flex-wrap:wrap;gap:10px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>ComposiÃ§Ã£o do uso da terra</h2>
+    <p class="sub">Como a paisagem se divide entre os grandes grupos, a cada ano.</p>
+    <div class="card"><div class="chart tall" id="c-uso"></div></div>
+  </section>
+
+  <section>
+    <h2>Onde estÃ£o os imÃ³veis</h2>
+    <p class="sub">PerÃ­metros dos imÃ³veis rurais do CAR que interseptam a paisagem, coloridos pelo status do cadastro.</p>
+    <div class="card"><img class="map" src="img/mapa_cars.png" alt="Mapa dos imÃ³veis do CAR na paisagem, por status">
+      <figcaption style="margin-top:10px">Fonte: SICAR (car.gov.br), download 30/11/2026.</figcaption></div>
+  </section>
+
+  <section id="consulta">
+    <h2>Consultar um CAR</h2>
+    <p class="sub">Digite o cÃ³digo completo do CAR (ex.: <span class="car-code">MT-5100300-â€¦</span>) para ver a sÃ©rie de
+      pastagem e vigor do imÃ³vel, com download dos grÃ¡ficos e do mapa em PNG.</p>
+    <div class="filters">
+      <div style="flex:1;min-width:280px">
+        <label for="car-input">CÃ³digo do CAR</label>
+        <input type="text" id="car-input" placeholder="MT-0000000-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX" style="width:100%">
+      </div>
+      <div style="align-self:flex-end"><button class="btn" id="car-buscar">Buscar</button></div>
+    </div>
+    <div class="note" id="car-msg" style="display:none"></div>
+    <div id="car-panel">
+      <div class="car-head">
+        <strong id="car-titulo"></strong>
+        <span class="car-code" id="car-cod"></span>
+        <span class="pill" id="car-mun"></span>
+        <span class="pill" id="car-status"></span>
+        <span class="pill" id="car-area"></span>
+      </div>
+      <div class="kpis" id="car-kpis"></div>
+      <div class="car-grid" style="margin-top:14px">
+        <div class="card"><div class="chart" id="c-car-pasto"></div>
+          <figcaption>Pastagem no imÃ³vel, por ano (ha).</figcaption></div>
+        <div class="card"><canvas id="car-map" width="720" height="720"></canvas>
+          <figcaption>Limite do imÃ³vel (simplificado), com norte para cima.</figcaption></div>
+      </div>
+      <div class="card" style="margin-top:14px"><div class="chart" id="c-car-vigor"></div>
+        <figcaption>Ãrea de pastagem por classe de vigor, por ano (ha).</figcaption></div>
+      <div class="dl">
+        <button class="btn" id="dl-pasto">Baixar grÃ¡fico pastagem (PNG)</button>
+        <button class="btn" id="dl-vigor">Baixar grÃ¡fico vigor (PNG)</button>
+        <button class="btn" id="dl-map">Baixar mapa do imÃ³vel (PNG)</button>
+        <button class="btn" id="dl-csv">Baixar sÃ©rie (CSV)</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>MÃ©todos e limitaÃ§Ãµes</h2>
+    <div class="methods">
+      <p><strong>Uso e cobertura:</strong> MapBiomas Brasil, ColeÃ§Ã£o 11, 30 m, sÃ©rie anual.
+        Classes acompanhadas: pastagem (15); vegetaÃ§Ã£o nativa (1, 3â€“7, 10â€“12, 49, 50, 77, 84);
+        agricultura (20, 35, 39â€“41, 46â€“48, 62); silvicultura (9); mosaico de usos (21); demais (23â€“26, 29â€“33, 75, 91).</p>
+      <p><strong>Vigor:</strong> CondiÃ§Ã£o de Vigor da Pastagem (EVI/MODIS), 3 classes, 2000â€“2025 â€”
+        disponÃ­vel para 64 mil dos 84,6 mil imÃ³veis da paisagem nesta versÃ£o.</p>
+      <p><strong>ImÃ³veis:</strong> SICAR (car.gov.br), download de 30/11/2026; 85.116 imÃ³veis Ãºnicos
+        interseptam a paisagem; 84.636 com geometria utilizÃ¡vel. A consulta por CAR cobre os 64 mil
+        imÃ³veis com sÃ©rie estatÃ­stica.</p>
+      <p><strong>LimitaÃ§Ãµes:</strong> resoluÃ§Ã£o de 30 m (imÃ³veis pequenos tÃªm maior incerteza); a sÃ©rie
+        de uso nesta pÃ¡gina cobre atÃ© 2020 e serÃ¡ atualizada atÃ© 2025 quando as exportaÃ§Ãµes finais
+        concluÃ­rem; 2026 nÃ£o integra a ColeÃ§Ã£o 11. Ãreas em hectares.</p>
+    </div>
+    <div class="dl">
+      <a class="btn" href="data/regional_serie.json" download>SÃ©rie regional (JSON)</a>
+      <a class="btn" href="data/car_amostra.json" download>Amostra de CARs (JSON)</a>
+    </div>
+  </section>
+
+  <footer>AnÃ¡lise desenvolvida para o WWF-Brasil no Ã¢mbito da contrataÃ§Ã£o SC 006284.
+    Dados pÃºblicos: MapBiomas e SICAR. PÃ¡gina gerada em dezembro de 2026.</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<script>
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt = (n) => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 0});
+const fmt1 = (n) => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
+async function loadJSON(p){ const r = await fetch(p); if(!r.ok) throw new Error(p); return r.json(); }
+const baseCfg = () => ({
+  responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+  plugins:{ legend:{labels:{color:css('--text-secondary'),boxWidth:12,boxHeight:12,usePointStyle:true}},
+    tooltip:{backgroundColor:css('--surface-1'),titleColor:css('--text-primary'),bodyColor:css('--text-primary'),
+      borderColor:css('--border'),borderWidth:1,padding:10,
+      callbacks:{label:(c)=>` ${c.dataset.label}: ${fmt(c.parsed.y)} ha`}}},
+  scales:{ x:{ticks:{color:css('--text-secondary'),maxTicksLimit:12},grid:{display:false},border:{color:css('--axis')}},
+           y:{ticks:{color:css('--text-secondary'),callback:v=>fmt(v)},grid:{color:css('--grid')},border:{display:false}}}
+});
+
+(async () => {
+  const [reg, am, kp] = await Promise.all([
+    loadJSON('data/regional_serie.json'), loadJSON('data/car_amostra.json'), loadJSON('data/kpis.json')
+  ]);
+  const anosReg = Object.keys(reg.anos).map(Number).sort((a,b)=>a-b);
+  const anosV = Object.keys(am.anos).map(Number).sort((a,b)=>a-b);
+  const ult = anosReg[anosReg.length-1];
+  document.getElementById('badge-anos').textContent = `Uso: ${anosReg[0]}â€“${ult}`;
+
+  // KPIs
+  document.getElementById('kpis').innerHTML = [
+    ['hectares na paisagem de cabeceiras', fmt(kp.regiao_ha)],
+    ['imÃ³veis rurais (CAR) na paisagem', fmt(kp.n_cars)],
+    [`ha de pastagem (${ult})`, fmt(reg.anos[ult].grupos.pastagem)],
+    ['imÃ³veis com dados de vigor', fmt(am.n_cars)]
+  ].map(([l,v])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+
+  // selects
+  const fAno = document.getElementById('f-ano'), fCls = document.getElementById('f-classe'), fMun = document.getElementById('f-mun');
+  anosReg.forEach(y => fAno.add(new Option(y, y)));
+  fAno.value = 2020;
+  const nomes = reg.classes_nomes;
+  Object.keys(nomes).forEach(c => fCls.add(new Option(nomes[c], c)));
+  fCls.value = '15';
+  am.municipios.forEach(m => fMun.add(new Option(m.nome, m.nome)));
+
+  let chCls = null, chMun = null, chUso = null;
+
+  function renderClasse(){
+    const cls = fCls.value, ano = fAno.value;
+    const serie = anosReg.map(y => reg.anos[y].classes[cls]);
+    if (chCls) chCls.destroy();
+    chCls = new Chart(document.getElementById('c-classe'), {
+      type:'line',
+      data:{ labels:anosReg, datasets:[{label:nomes[cls], data:serie,
+        borderColor:css('--series-1'), backgroundColor:'transparent', borderWidth:2,
+        pointRadius:anosReg.map(y=> String(y)===ano ? 4 : 0),
+        pointBackgroundColor:css('--series-1'), tension:.2})]},
+      options:{...baseCfg(), plugins:{...baseCfg().plugins, legend:{display:false}}}
+    });
+    document.getElementById('cap-classe').textContent =
+      `${nomes[cls]} em ${ano}: ${fmt(reg.anos[ano].classes[cls])} ha.`;
+  }
+
+  function renderMun(){
+    const mun = fMun.value;
+    if (chMun) chMun.destroy();
+    if (!mun){
+      chMun = new Chart(document.getElementById('c-mun'), {
+        type:'line',
+        data:{ labels:anosV, datasets:[
+          {label:'Baixo', data:anosV.map(y=>am.anos[y].baixo_ha), borderColor:css('--ord-1'), borderWidth:2, pointRadius:0, tension:.2},
+          {label:'MÃ©dio', data:anosV.map(y=>am.anos[y].medio_ha), borderColor:css('--ord-2'), borderWidth:2, pointRadius:0, tension:.2},
+          {label:'Alto', data:anosV.map(y=>am.anos[y].alto_ha), borderColor:css('--ord-3'), borderWidth:2, pointRadius:0, tension:.2}]},
+        options: baseCfg()
+      });
+      document.getElementById('cap-mun').textContent = 'Vigor da pastagem â€” todos os imÃ³veis da amostra.';
+    } else {
+      const m = am.municipios.find(x=>x.nome===mun);
+      chMun = new Chart(document.getElementById('c-mun'), {
+        type:'line',
+        data:{ labels:anosV, datasets:[
+          {label:'Baixo', data:anosV.map(y=>m.serie[y].baixo_ha), borderColor:css('--ord-1'), borderWidth:2, pointRadius:0, tension:.2},
+          {label:'MÃ©dio', data:anosV.map(y=>m.serie[y].medio_ha), borderColor:css('--ord-2'), borderWidth:2, pointRadius:0, tension:.2},
+          {label:'Alto', data:anosV.map(y=>m.serie[y].alto_ha), borderColor:css('--ord-3'), borderWidth:2, pointRadius:0, tension:.2}]},
+        options: baseCfg()
+      });
+      document.getElementById('cap-mun').textContent =
+        `Vigor da pastagem em ${mun} (${fmt(m.cars)} imÃ³veis; ${fmt(m.pasto_ha)} ha de pasto no Ãºltimo ano).`;
+    }
+  }
+
+  function renderUso(){
+    if (chUso) chUso.destroy();
+    const grupos = [
+      ['pastagem','Pastagem',css('--series-1')], ['agricultura','Agricultura',css('--series-2')],
+      ['mosaico','Mosaico de usos',css('--series-3')], ['silvicultura','Silvicultura',css('--series-4')],
+      ['outros','Demais classes',css('--series-5')], ['natural','VegetaÃ§Ã£o nativa',css('--series-6')]
+    ];
+    chUso = new Chart(document.getElementById('c-uso'), {
+      type:'line',
+      data:{ labels:anosReg, datasets: grupos.map(([k,label,color])=>({
+        label, data:anosReg.map(y=>reg.anos[y].grupos[k]),
+        borderColor:color, backgroundColor:color+'cc', borderWidth:1.5,
+        pointRadius:0, fill:true, tension:.15, stack:'uso'}))},
+      options:{...baseCfg(), scales:{...baseCfg().scales,
+        y:{...baseCfg().scales.y, stacked:true}, x:{...baseCfg().scales.x, stacked:true}}}
+    });
+  }
+
+  // heatmap classe Ã— ano
+  function renderHeatmap(){
+    const rows = Object.keys(nomes).filter(c => anosReg.some(y => reg.anos[y].classes[c] > 0));
+    let max = 0;
+    rows.forEach(c => anosReg.forEach(y => { max = Math.max(max, reg.anos[y].classes[c]); }));
+    document.getElementById('hm-max').textContent = fmt(max);
+    const ramp = ['#cce3fd','#b6d5f8','#9dc8f7','#84b9f3','#6aabf1','#519ced','#338ced','#2370cd','#1757ac','#0e3d7e'];
+    const colorFor = v => ramp[Math.min(ramp.length-1, Math.floor((v/max||0) * (ramp.length-1)))];
+    let html = '<thead><tr><th>Classe</th>' + anosReg.map(y=>`<th class="num">${String(y).slice(2)}</th>`).join('') + '</tr></thead><tbody>';
+    rows.forEach(c => {
+      html += `<tr><td>${nomes[c]}</td>` + anosReg.map(y => {
+        const v = reg.anos[y].classes[c];
+        return `<td class="cell" style="background:${colorFor(v)}" title="${nomes[c]} Â· ${y}: ${fmt(v)} ha">Â·</td>`;
+      }).join('') + '</tr>';
+    });
+    document.getElementById('heatmap').innerHTML = html + '</tbody>';
+  }
+
+  fAno.addEventListener('change', renderClasse);
+  fCls.addEventListener('change', renderClasse);
+  fMun.addEventListener('change', renderMun);
+  renderClasse(); renderMun(); renderUso(); renderHeatmap();
+
+  // ---------- consulta por CAR ----------
+  let idx = null, chPasto = null, chVigor = null;
+  const msg = (t) => { const m = document.getElementById('car-msg'); m.textContent = t; m.style.display = 'block'; };
+
+  async function ensureIndex(){
+    if (!idx) idx = await loadJSON('data/cars/index.json');
+    return idx;
+  }
+
+  async function buscarCar(){
+    const raw = document.getElementById('car-input').value.trim().toUpperCase();
+    const painel = document.getElementById('car-panel');
+    document.getElementById('car-msg').style.display = 'none';
+    if (!raw) { msg('Digite o cÃ³digo do CAR.'); return; }
+    try {
+      const ix = await ensureIndex();
+      const shard = ix.mapa[raw];
+      if (!shard) {
+        painel.style.display = 'none';
+        msg('CAR nÃ£o encontrado na base de consulta. Esta versÃ£o cobre os 64 mil imÃ³veis com sÃ©rie estatÃ­stica (de 84,6 mil). Confira o cÃ³digo completo (formato MT-0000000-â€¦).');
+        return;
+      }
+      const data = await loadJSON(`data/cars/${shard}.json`);
+      const car = data.cars.find(c => c.cod === raw);
+      if (!car) { msg('CAR nÃ£o encontrado nesse municÃ­pio.'); return; }
+      renderCar(car, data.anos);
+    } catch (e) {
+      console.error(e); msg('Erro ao carregar os dados do CAR.');
+    }
+  }
+
+  function renderCar(car, anos){
+    const painel = document.getElementById('car-panel');
+    painel.style.display = 'block';
+    document.getElementById('car-cod').textContent = car.cod;
+    document.getElementById('car-mun').textContent = car.municipio || 'â€”';
+    document.getElementById('car-status').textContent = car.status || 'â€”';
+    document.getElementById('car-area').textContent = `${fmt(car.area_ha)} ha`;
+    const i2020 = anos.indexOf(2020);
+    const pasto2020 = car.p[i2020] ?? 0;
+    const pct = car.area_ha ? (100 * pasto2020 / car.area_ha) : 0;
+    const iu = anos.length - 1;
+    const totV = (car.v1[iu] + car.v2[iu] + car.v3[iu]) || 1;
+    document.getElementById('car-kpis').innerHTML = [
+      ['Ã¡rea do imÃ³vel', `${fmt(car.area_ha)} ha`],
+      [`pasto em 2020`, `${fmt(pasto2020)} ha`],
+      ['% do imÃ³vel em pasto (2020)', `${fmt1(pct)}%`],
+      [`vigor ${anos[iu]}: baixo/mÃ©dio/alto`, `${Math.round(100*car.v1[iu]/totV)} / ${Math.round(100*car.v2[iu]/totV)} / ${Math.round(100*car.v3[iu]/totV)}%`]
+    ].map(([l,v])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+
+    if (chPasto) chPasto.destroy();
+    chPasto = new Chart(document.getElementById('c-car-pasto'), {
+      type:'line',
+      data:{labels:anos, datasets:[{label:'Pastagem', data:car.p, borderColor:css('--series-1'),
+        backgroundColor:'transparent', borderWidth:2, pointRadius:0, tension:.2}]},
+      options:{...baseCfg(), plugins:{...baseCfg().plugins, legend:{display:false}}}
+    });
+    if (chVigor) chVigor.destroy();
+    chVigor = new Chart(document.getElementById('c-car-vigor'), {
+      type:'line',
+      data:{labels:anos, datasets:[
+        {label:'Baixo', data:car.v1, borderColor:css('--ord-1'), backgroundColor:css('--ord-1')+'cc', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
+        {label:'MÃ©dio', data:car.v2, borderColor:css('--ord-2'), backgroundColor:css('--ord-2')+'cc', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
+        {label:'Alto', data:car.v3, borderColor:css('--ord-3'), backgroundColor:css('--ord-3')+'cc', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15}]},
+      options:{...baseCfg(), scales:{...baseCfg().scales, y:{...baseCfg().scales.y, stacked:true}}}
+    });
+    drawCarMap(car);
+  }
+
+  function drawCarMap(car){
+    const cv = document.getElementById('car-map');
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = css('--surface-1'); ctx.fillRect(0,0,W,H);
+    if (!car.g || car.g.length < 3) {
+      ctx.fillStyle = css('--text-secondary'); ctx.font = '20px system-ui';
+      ctx.fillText('Geometria nÃ£o disponÃ­vel', 20, 40); return;
+    }
+    const xs = car.g.map(p=>p[0]), ys = car.g.map(p=>p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const span = Math.max(x1-x0, y1-y0) || 1e-6;
+    const pad = 40, s = (Math.min(W,H) - 2*pad) / span;
+    const ox = (W - span*s)/2, oy = (H - span*s)/2;
+    ctx.beginPath();
+    car.g.forEach(([x,y], i) => {
+      const px = ox + (x - x0)*s + (span-(x1-x0))*s/2;
+      const py = oy + (span-(y1-y0))*s/2 + (y1 - y)*s;
+      i ? ctx.lineTo(px,py) : ctx.moveTo(px,py);
+    });
+    ctx.closePath();
+    ctx.fillStyle = css('--series-1') + '55';
+    ctx.strokeStyle = css('--series-1');
+    ctx.lineWidth = 3;
+    ctx.fill(); ctx.stroke();
+    // escala
+    const kmPerDegLat = 111.32, km = span * kmPerDegLat;
+    ctx.fillStyle = css('--text-secondary'); ctx.font = '18px system-ui';
+    ctx.fillText(`extensÃ£o â‰ˆ ${fmt1(km)} km`, 20, H - 18);
+  }
+
+  document.getElementById('car-buscar').addEventListener('click', buscarCar);
+  document.getElementById('car-input').addEventListener('keydown', e => { if (e.key === 'Enter') buscarCar(); });
+
+  function baixar(canvasOrChart, nome){
+    const url = canvasOrChart.toBase64Image ? canvasOrChart.toBase64Image() : canvasOrChart.toDataURL('image/png');
+    const a = document.createElement('a'); a.href = url; a.download = nome; a.click();
+  }
+  document.getElementById('dl-pasto').addEventListener('click', () => chPasto && baixar(chPasto, 'grafico_pastagem.png'));
+  document.getElementById('dl-vigor').addEventListener('click', () => chVigor && baixar(chVigor, 'grafico_vigor.png'));
+  document.getElementById('dl-map').addEventListener('click', () => baixar(document.getElementById('car-map'), 'mapa_imovel.png'));
+  document.getElementById('dl-csv').addEventListener('click', () => {
+    if (!window._carAtual) return;
+    const {car, anos} = window._carAtual;
+    let csv = 'ano,pasto_ha,baixo_ha,medio_ha,alto_ha\n';
+    anos.forEach((y,i)=> csv += `${y},${car.p[i]},${car.v1[i]},${car.v2[i]},${car.v3[i]}\n`);
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `serie_${car.cod}.csv`; a.click();
+  });
+  const origRender = renderCar;
+  renderCar = (car, anos) => { window._carAtual = {car, anos}; origRender(car, anos); };
+})();
+
+// ---------- mapas anuais (se disponÃ­veis) ----------
+(async () => {
+  const sec = document.getElementById('sec-mapas');
+  let man;
+  try { man = await (await fetch('img/mapas/manifest.json')).json(); } catch(e){ return; }
+  if (!man || (!man.uso?.length && !man.vigor?.length)) return;
+  sec.style.display = 'block';
+
+  const legendUso = [
+    ['#edde8e','Pastagem'], ['#1f8d49','FormaÃ§Ã£o Florestal'], ['#7dc975','FormaÃ§Ã£o SavÃ¢nica'],
+    ['#d6bc74','FormaÃ§Ã£o Campestre'], ['#ffefc3','Mosaico'], ['#f2a600','Soja/Lavouras'],
+    ['#519799','Campo alagado'], ['#4178c5','Ãgua'], ['#d6271e','Urbano/outros']
+  ];
+  document.getElementById('legenda-uso').innerHTML = legendUso.map(([c,l]) =>
+    `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:${c}"></span>${l}</span>`).join('');
+  document.getElementById('legenda-vigor').innerHTML = [
+    ['#84b9f3','Baixo'], ['#338ced','MÃ©dio'], ['#1b64be','Alto'], ['#e8e8e8','NÃ£o pastagem']
+  ].map(([c,l]) => `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:${c}"></span>${l}</span>`).join('');
+
+  function wire(rangeId, imgId, labelId, years, prefix){
+    if (!years || !years.length) return;
+    const r = document.getElementById(rangeId), img = document.getElementById(imgId), lab = document.getElementById(labelId);
+    r.min = 0; r.max = years.length - 1; r.value = years.length - 1;
+    const upd = () => {
+      const y = years[+r.value];
+      img.src = `img/mapas/${prefix}_${y}.png`;
+      lab.textContent = y;
+    };
+    r.addEventListener('input', upd); upd();
+  }
+  wire('map-uso-ano', 'map-uso-img', 'map-uso-label', man.uso, 'uso');
+  wire('map-vig-ano', 'map-vig-img', 'map-vig-label', man.vigor, 'vigor');
+})();
+</script>
+</body>
+</html>
