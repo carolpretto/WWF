@@ -481,7 +481,7 @@ $('dl-csv').addEventListener('click', ()=>{
 (async () => {
   const param = new URLSearchParams(location.search).get('car');
   if (param) { $('q').value = param.toUpperCase(); await buscar(); return; }
-  const PADRAO = 'MT-5107800-FF4022F412324A40BA0347C1170A7624'; // Santo Antônio de Leverger (~11 mil ha)
+  const PADRAO = 'MT-5103007-50CE9507C2634EA8BE90CE10704A2A10'; // Chapada dos Guimarães (~15 mil ha, 100% dentro)
   try {
     const ix = await loadIndex();
     const cod = ix.mapa[PADRAO] ? PADRAO : Object.keys(ix.mapa)[0];
