@@ -217,3 +217,24 @@ tbody tr:hover{background:#f9fbfa}
   .kpis{grid-template-columns:repeat(2,1fr)}
   .kpi .num{font-size:19px}
 }
+
+/* --- home compacta: caber sem rolagem em desktop --- */
+.home .homehero{padding:18px 20px}
+.home .homeart{height:200px}
+.home .homeintro h2{font-size:clamp(22px,2.6vw,28px);margin:4px 0 8px}
+.home .homeintro p{font-size:13.5px}
+.home .homechoice{margin:14px 0 8px}
+.home .homechoice p{font-size:13px}
+.home .homegrid{gap:14px}
+.home .homecard{padding:16px 18px;gap:6px}
+.home .homecard h3{font-size:16px}
+.home .homecard p{font-size:13px}
+.home .homecard ul{font-size:12.5px;margin:4px 0 0 16px}
+.home .homeicon{width:38px;height:38px}
+.kpis.compact{grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0}
+.kpis.compact .kpi{padding:9px 12px}
+.kpis.compact .klabel{min-height:0;font-size:10.5px}
+.kpis.compact .num{font-size:17px}
+.home .homefooter{padding:9px 14px;margin-top:12px;font-size:12.5px}
+@media (max-height: 860px){.home .homeart{height:150px}.home .homecard ul{display:none}.home .homeintro p{font-size:12.5px}}
+

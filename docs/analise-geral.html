@@ -300,9 +300,9 @@ function chartVigorBar(){
   charts.vb = new Chart($('c-vigor-bar'), {
     type:'bar',
     data:{labels:anos, datasets:[
-      {label:'Baixo', data:anos.map(y=>toVals('baixo_ha',y)), backgroundColor:'#c75b46'},
-      {label:'Médio', data:anos.map(y=>toVals('medio_ha',y)), backgroundColor:'#e6c357'},
-      {label:'Alto', data:anos.map(y=>toVals('alto_ha',y)), backgroundColor:'#39835b'}]},
+      {label:'Baixo', data:anos.map(y=>toVals('baixo_ha',y)), backgroundColor:'#fa6970'},
+      {label:'Médio', data:anos.map(y=>toVals('medio_ha',y)), backgroundColor:'#f7b47e'},
+      {label:'Alto', data:anos.map(y=>toVals('alto_ha',y)), backgroundColor:'#44b160'}]},
     options: baseCfg(true)
   });
 }
@@ -314,9 +314,9 @@ function chartVigorLine(){
   charts.vl = new Chart($('c-vigor-line'), {
     type:'line',
     data:{labels:anos, datasets:[
-      {label:'Baixo', data:anos.map(y=>s[y]?.baixo_ha ?? 0), borderColor:'#c75b46', borderWidth:2, pointRadius:0, tension:.2},
-      {label:'Médio', data:anos.map(y=>s[y]?.medio_ha ?? 0), borderColor:'#b99a2e', borderWidth:2, pointRadius:0, tension:.2},
-      {label:'Alto', data:anos.map(y=>s[y]?.alto_ha ?? 0), borderColor:'#39835b', borderWidth:2, pointRadius:0, tension:.2}]},
+      {label:'Baixo', data:anos.map(y=>s[y]?.baixo_ha ?? 0), borderColor:'#fa6970', borderWidth:2, pointRadius:0, tension:.2},
+      {label:'Médio', data:anos.map(y=>s[y]?.medio_ha ?? 0), borderColor:'#e29a52', borderWidth:2, pointRadius:0, tension:.2},
+      {label:'Alto', data:anos.map(y=>s[y]?.alto_ha ?? 0), borderColor:'#44b160', borderWidth:2, pointRadius:0, tension:.2}]},
     options: baseCfg()
   });
 }
@@ -356,7 +356,7 @@ function mapas(){
   const LU = [['#edde8e','Pastagem'],['#1f8d49','Floresta'],['#7dc975','Savana'],['#d6bc74','Campo'],
               ['#ffefc3','Mosaico'],['#f2a600','Soja/Lavouras'],['#519799','Campo alagado'],['#4178c5','Água'],['#d6271e','Urbano']];
   $('legenda-uso').innerHTML = LU.map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('');
-  $('legenda-vigor').innerHTML = [['#c75b46','Baixo'],['#e6c357','Médio'],['#39835b','Alto'],['#e8e8e8','Não pastagem']]
+  $('legenda-vigor').innerHTML = [['#fa6970','Baixo'],['#f7b47e','Médio'],['#44b160','Alto'],['#e8e8e8','Não pastagem']]
     .map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('');
 }
 

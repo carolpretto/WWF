@@ -165,9 +165,9 @@ async function mostrar(car, anos, ix, q){
   chVigor = new Chart($('c-vigor'), {
     type:'line',
     data:{labels:anos, datasets:[
-      {label:'Baixo', data:car.v1, borderColor:'#c75b46', backgroundColor:'#c75b4699', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
-      {label:'Médio', data:car.v2, borderColor:'#b99a2e', backgroundColor:'#e6c35799', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
-      {label:'Alto', data:car.v3, borderColor:'#39835b', backgroundColor:'#39835b99', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15}]},
+      {label:'Baixo', data:car.v1, borderColor:'#fa6970', backgroundColor:'#fa697099', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
+      {label:'Médio', data:car.v2, borderColor:'#e29a52', backgroundColor:'#f7b47e99', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
+      {label:'Alto', data:car.v3, borderColor:'#44b160', backgroundColor:'#44b16099', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15}]},
     options:{...baseCfg(), scales:{...baseCfg().scales, y:{...baseCfg().scales.y, stacked:true}}}
   });
 
@@ -202,9 +202,9 @@ async function contexto(car, anos, iu){
   chCtx = new Chart($('c-contexto'), {
     type:'bar',
     data:{labels, datasets:[
-      {label:'Baixo', data:baixo, backgroundColor:'#c75b46'},
-      {label:'Médio', data:medio, backgroundColor:'#e6c357'},
-      {label:'Alto', data:alto, backgroundColor:'#39835b'}]},
+      {label:'Baixo', data:baixo, backgroundColor:'#fa6970'},
+      {label:'Médio', data:medio, backgroundColor:'#f7b47e'},
+      {label:'Alto', data:alto, backgroundColor:'#44b160'}]},
     options:{...baseCfg(), scales:{...baseCfg().scales,
       y:{...baseCfg().scales.y, stacked:true, max:100, ticks:{callback:v=>v+'%'}}}}
   });
