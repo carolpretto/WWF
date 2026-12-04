@@ -82,11 +82,33 @@
   @media(max-width:840px){.car-grid{grid-template-columns:1fr}}
   canvas#car-map{width:100%;max-width:420px;height:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface-1)}
   .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--text-secondary)}
+  .topnav{position:sticky;top:0;z-index:20;background:var(--page);border-bottom:1px solid var(--border);
+          display:flex;gap:14px;flex-wrap:wrap;padding:10px 0;font-size:13.5px}
+  .topnav a{color:var(--text-secondary);text-decoration:none;padding:2px 0}
+  .topnav a:hover{color:var(--text-primary)}
+  .status{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:18px 0 0}
+  .status .item{display:flex;gap:8px;align-items:flex-start;background:var(--surface-1);border:1px solid var(--border);
+                border-radius:10px;padding:10px 12px;font-size:13.5px}
+  .status .dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:0 0 9px}
+  .status .ok{background:var(--good)} .status .wait{background:var(--warning)}
+  .status .txt{color:var(--text-secondary)}
+  .status .txt b{color:var(--text-primary);font-weight:600}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="hero">
+  <nav class="topnav">
+    <a href="#visao">Visão geral</a>
+    <a href="#explorar">Explorar ano/classe</a>
+    <a href="#matriz">Matriz ano × classe</a>
+    <a href="#mapas">Mapas anuais</a>
+    <a href="#composicao">Composição</a>
+    <a href="#imoveis">Imóveis</a>
+    <a href="#consulta">Consultar CAR</a>
+    <a href="#downloads">Downloads</a>
+    <a href="#metodos">Métodos</a>
+  </nav>
+  <header class="hero" id="visao">
     <div class="eyebrow">WWF-Brasil · SC 006284 · LAPIG-UFG</div>
     <h1>Pastagens nas Cabeceiras do Pantanal</h1>
     <p class="lede">Dinâmica da extensão, do vigor e da conversão das pastagens na porção alta da
@@ -100,11 +122,12 @@
       <span class="badge">SICAR · 30/11/2026</span>
       <span class="badge">Somente CARs ativos (status AT)</span>
     </div>
+    <div class="status" id="status-strip"></div>
   </header>
 
   <div class="kpis" id="kpis"></div>
 
-  <section>
+  <section id="explorar">
     <h2>Explore por ano e por classe</h2>
     <p class="sub">Escolha um ano e uma classe de uso da terra — ou um município — para ver os números correspondentes.</p>
     <div class="filters">
@@ -124,7 +147,7 @@
     </div>
   </section>
 
-  <section>
+  <section id="matriz">
     <h2>Matriz classe × ano</h2>
     <p class="sub">Hectares por classe de uso da terra em cada ano da série — a célula mais escura é a maior área.</p>
     <div class="card"><div class="hm-wrap"><table class="hm" id="heatmap"></table></div>
@@ -132,7 +155,7 @@
     </div>
   </section>
 
-  <section id="sec-mapas" style="display:none">
+  <section id="mapas" style="display:none">
     <h2>Acompanhe a mudança no território</h2>
     <p class="sub">Escolha um ano para ver a paisagem naquele momento — uso e cobertura (classes do
       MapBiomas) e vigor da pastagem. Resolução de visualização (~700 m/px); os rasters de 30 m
@@ -159,13 +182,13 @@
     </div>
   </section>
 
-  <section>
+  <section id="composicao">
     <h2>Composição do uso da terra</h2>
     <p class="sub">Como a paisagem se divide entre os grandes grupos, a cada ano.</p>
     <div class="card"><div class="chart tall" id="c-uso"></div></div>
   </section>
 
-  <section>
+  <section id="imoveis">
     <h2>Onde estão os imóveis</h2>
     <p class="sub">Perímetros dos imóveis rurais <strong>ativos</strong> do CAR que interseptam a paisagem; a linha escura é o limite da região de cabeceiras.</p>
     <div class="card"><img class="map" src="img/mapa_cars.png" alt="Mapa dos imóveis ativos do CAR na paisagem">
@@ -210,7 +233,30 @@
     </div>
   </section>
 
-  <section>
+  <section id="downloads">
+    <h2>Downloads</h2>
+    <p class="sub">Arquivos agregados prontos para reutilização. Os arquivos por imóvel (planilhas por CAR)
+      são entregues internamente ao projeto.</p>
+    <div class="card">
+      <table>
+        <thead><tr><th>Arquivo</th><th>Conteúdo</th><th class="num">Formato</th></tr></thead>
+        <tbody>
+          <tr><td><a href="data/regional_serie.json" download>Série regional completa</a></td>
+              <td>Hectares por classe e grupo, 1985–2025, na paisagem</td><td class="num">JSON</td></tr>
+          <tr><td><a href="data/car_amostra.json" download>Série dos CARs ativos</a></td>
+              <td>Pastagem e vigor por ano + 12 municípios</td><td class="num">JSON</td></tr>
+          <tr><td><a href="data/kpis.json" download>Indicadores</a></td>
+              <td>Área da paisagem, nº de imóveis, amostra</td><td class="num">JSON</td></tr>
+          <tr><td><a href="img/mapa_cars.png" download>Mapa dos imóveis ativos</a></td>
+              <td>Perímetros do CAR na paisagem</td><td class="num">PNG</td></tr>
+        </tbody>
+      </table>
+      <p class="sub" style="margin:10px 0 0">Em preparação (entram automaticamente quando concluídos):
+        mapas anuais completos de vigor e as análises de conversão e idade da pastagem por imóvel.</p>
+    </div>
+  </section>
+
+  <section id="metodos">
     <h2>Métodos e limitações</h2>
     <div class="methods">
       <p><strong>Uso e cobertura:</strong> MapBiomas Brasil, Coleção 11, 30 m, série anual 1985–2025.
@@ -473,7 +519,7 @@ const baseCfg = () => ({
 
 // ---------- mapas anuais (se disponíveis) ----------
 (async () => {
-  const sec = document.getElementById('sec-mapas');
+  const sec = document.getElementById('mapas');
   let man;
   try { man = await (await fetch('img/mapas/manifest.json')).json(); } catch(e){ return; }
   if (!man || (!man.uso?.length && !man.vigor?.length)) return;
