@@ -85,6 +85,28 @@
       <div class="footnote">Classes baixo, médio e alto vigor (EVI/MODIS, 2000–2025). Vigor não é diagnóstico de degradação.</div>
     </section>
 
+    <section class="card" style="margin-top:16px">
+      <div class="cardhead"><h3>Mapas anuais do imóvel</h3><span class="subtle">recorte dos mapas das cabeceiras, com o limite do CAR</span></div>
+      <div class="grid2">
+        <div>
+          <div class="filters" style="margin:0 0 8px">
+            <div><label>Uso e cobertura — ano</label><select id="car-uso-ano"></select></div>
+          </div>
+          <canvas id="car-uso-mapa" width="560" height="560" style="width:100%;border-radius:8px;border:1px solid var(--line);background:#f9f9f9"></canvas>
+          <div class="barlegend" id="car-legenda-uso"></div>
+        </div>
+        <div>
+          <div class="filters" style="margin:0 0 8px">
+            <div><label>Vigor da pastagem — ano</label><select id="car-vig-ano"></select></div>
+          </div>
+          <canvas id="car-vig-mapa" width="560" height="560" style="width:100%;border-radius:8px;border:1px solid var(--line);background:#f9f9f9"></canvas>
+          <div class="barlegend" id="car-legenda-vigor"></div>
+        </div>
+      </div>
+      <div class="footnote">Recorte de resolução de visualização (uso ~720 m/px; vigor 240 m/px) com o limite
+        do imóvel em preto. As estatísticas de 30 m estão nas planilhas por CAR.</div>
+    </section>
+
     <div class="grid2" style="margin-top:16px">
       <section class="card">
         <div class="cardhead"><h3>Composição de uso do imóvel</h3><span class="subtle">anos-âncora</span></div>
@@ -131,6 +153,7 @@ const fmt1 = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 let IDX = null, AM = null, carAtual = null, chPasto=null, chVigor=null, chCtx=null;
+let MANM = null, imgCache = {};
 
 function baseCfg(){
   return {responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
@@ -201,6 +224,7 @@ async function mostrar(car, anos, ix, q, ex){
   await contexto(car, anos, iu);
   desenharMapa(car);
   renderCarExtras(car, ex);
+  renderCarMaps(car, ex);
   if (q && IDX && !Object.keys(IDX.mapa).includes(q)) {
     const achados = Object.keys(IDX.mapa).filter(k=>k.startsWith(q)).slice(0,10);
     if (achados.length > 1) $('msg').textContent = `Códigos começando com "${q}": ${achados.length} — exibindo o primeiro.`;
@@ -264,6 +288,85 @@ function desenharMapa(car){
   ctx.fillStyle = cssv('--muted'); ctx.font='18px system-ui';
   ctx.fillText(`extensão ≈ ${fmt1(km)} km`, 20, cv.height-18);
   $('mapa-legenda').textContent = `Limite simplificado (aprox. ${fmt1(km)} km de extensão).`;
+}
+
+async function loadManifestMaps(){
+  if (!MANM){
+    try { MANM = await fetch('img/mapas/manifest.json').then(r => { if(!r.ok) throw 0; return r.json(); }); }
+    catch(e){ MANM = {uso: [], vigor: []}; }
+  }
+  return MANM;
+}
+
+function legendasCar(){
+  const LU = [['#edde8e','Pastagem'],['#1f8d49','Floresta'],['#7dc975','Savana'],['#d6bc74','Campo'],
+              ['#ffefc3','Mosaico'],['#f2a600','Soja/Lavouras'],['#519799','Campo alagado'],
+              ['#4178c5','Água'],['#d6271e','Urbano']];
+  document.getElementById('car-legenda-uso').innerHTML =
+    LU.map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('');
+  document.getElementById('car-legenda-vigor').innerHTML =
+    [['#fa6970','Baixo'],['#f7b47e','Médio'],['#44b160','Alto'],['#e8e8e8','Não pastagem']]
+    .map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('');
+}
+
+async function renderCarMaps(car, ex){
+  const man = await loadManifestMaps();
+  legendasCar();
+  const uSel = document.getElementById('car-uso-ano'), vSel = document.getElementById('car-vig-ano');
+  uSel.innerHTML = ''; (man.uso || []).forEach(y => uSel.add(new Option(y, y)));
+  vSel.innerHTML = ''; (man.vigor || []).forEach(y => vSel.add(new Option(y, y)));
+  if (man.uso?.length) uSel.value = man.uso[man.uso.length-1];
+  if (man.vigor?.length) vSel.value = man.vigor[man.vigor.length-1];
+  uSel.onchange = () => drawCarCrop('car-uso-mapa', 'uso', +uSel.value, ex?.ub, car);
+  vSel.onchange = () => drawCarCrop('car-vig-mapa', 'vigor', +vSel.value, ex?.vb, car);
+  if (ex && ex.ub) drawCarCrop('car-uso-mapa', 'uso', +uSel.value, ex.ub, car);
+  else placeholderMapa('car-uso-mapa');
+  if (ex && ex.vb) drawCarCrop('car-vig-mapa', 'vigor', +vSel.value, ex.vb, car);
+  else placeholderMapa('car-vig-mapa');
+}
+
+function placeholderMapa(id){
+  const cv = document.getElementById(id), ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#666'; ctx.font = '16px system-ui';
+  ctx.fillText('Recorte indisponível para este imóvel', 14, 30);
+}
+
+function drawCarCrop(canvasId, prefix, year, bbox, car){
+  const cv = document.getElementById(canvasId), ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (!bbox || bbox.length < 4){ placeholderMapa(canvasId); return; }
+  const x0 = bbox[0], y0 = bbox[1], x1 = bbox[2], y1 = bbox[3];
+  const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+  const url = `img/mapas/${prefix}_${year}.png`;
+  const draw = (img) => {
+    const sc = Math.min(cv.width / w, cv.height / h);
+    const dw = w * sc, dh = h * sc;
+    const dx = (cv.width - dw) / 2, dy = (cv.height - dh) / 2;
+    ctx.fillStyle = '#f9f9f9'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, x0, y0, w, h, dx, dy, dw, dh);
+    if (car.g && car.g.length > 2){
+      const xs = car.g.map(p => p[0]), ys = car.g.map(p => p[1]);
+      const px0 = Math.min(...xs), px1 = Math.max(...xs), py0 = Math.min(...ys), py1 = Math.max(...ys);
+      const sx = (x) => dx + (x - px0) / (px1 - px0 || 1) * dw;
+      const sy = (y) => dy + (py1 - y) / (py1 - py0 || 1) * dh;
+      ctx.beginPath();
+      car.g.forEach(([x, y], i) => i ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y)));
+      ctx.closePath();
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+  };
+  if (imgCache[url] && imgCache[url].complete) draw(imgCache[url]);
+  else {
+    const im = new Image();
+    im.onload = () => { imgCache[url] = im; draw(im); };
+    im.onerror = () => {
+      ctx.fillStyle = '#666'; ctx.font = '14px system-ui';
+      ctx.fillText('Imagem indisponível para este ano', 14, 30);
+    };
+    im.src = url;
+  }
 }
 
 const GR = {pastagem:'Pastagem', soja:'Soja', outras_culturas:'Outras culturas',
@@ -359,24 +462,14 @@ $('dl-csv').addEventListener('click', ()=>{
 (async () => {
   const param = new URLSearchParams(location.search).get('car');
   if (param) { $('q').value = param.toUpperCase(); await buscar(); return; }
+  const PADRAO = 'MT-5101704-5B7512AEF1DD47EAAA2F5CA11DF7A2C1'; // Barra do Bugres (~11 mil ha)
   try {
-    const sh = await fetch('data/cars/caceres.json').then(r => { if (!r.ok) throw 0; return r.json(); });
-    const comDados = sh.cars.filter(c => c.area_ha > 0);
-    comDados.sort((a, b) => b.area_ha - a.area_ha);
-    const cod = comDados.length ? comDados[0].cod : null;
-    if (cod) {
-      $('q').value = cod;
-      await buscar();
-      $('msg').textContent = 'Exibindo um imóvel de exemplo (o maior de Cáceres). Digite outro código para consultar um CAR específico.';
-    }
-  } catch (e) {
-    try {
-      const ix = await loadIndex();
-      const cod = Object.keys(ix.mapa)[0];
-      $('q').value = cod;
-      await buscar();
-    } catch (e2) {}
-  }
+    const ix = await loadIndex();
+    const cod = ix.mapa[PADRAO] ? PADRAO : Object.keys(ix.mapa)[0];
+    $('q').value = cod;
+    await buscar();
+    $('msg').textContent = 'Exibindo um imóvel de exemplo. Digite outro código para consultar um CAR específico.';
+  } catch (e) {}
 })();
 </script>
 </body>
