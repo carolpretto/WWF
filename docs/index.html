@@ -550,6 +550,39 @@ const baseCfg = () => ({
   wire('map-uso-ano', 'map-uso-img', 'map-uso-label', man.uso, 'uso');
   wire('map-vig-ano', 'map-vig-img', 'map-vig-label', man.vigor, 'vigor');
 })();
+
+// ---------- painel de status dos dados ----------
+(async () => {
+  const strip = document.getElementById('status-strip');
+  const items = [];
+  let reg = null, am = null, man = null;
+  try { reg = await (await fetch('data/regional_serie.json')).json(); } catch(e){}
+  try { am = await (await fetch('data/car_amostra.json')).json(); } catch(e){}
+  try { man = await (await fetch('img/mapas/manifest.json')).json(); } catch(e){}
+
+  if (reg) {
+    const a = Object.keys(reg.anos).map(Number).sort((x,y)=>x-y);
+    items.push(['ok', 'Série de uso e cobertura',
+      `${a[0]}–${a[a.length-1]} · ${Object.keys(reg.classes_nomes).length} classes · paisagem completa`]);
+  } else {
+    items.push(['wait', 'Série de uso e cobertura', 'em preparação']);
+  }
+  if (am) {
+    items.push(['ok', 'Vigor por CAR', `2000–2025 · ${fmt(am.n_cars)} CARs ativos`]);
+  } else {
+    items.push(['wait', 'Vigor por CAR', 'em preparação']);
+  }
+  const nUso = man?.uso?.length || 0, nVig = man?.vigor?.length || 0;
+  items.push(nUso ? ['ok', 'Mapas anuais de uso', `${nUso} anos disponíveis`]
+                  : ['wait', 'Mapas anuais de uso', 'em geração']);
+  items.push(nVig ? ['ok', 'Mapas anuais de vigor', `${nVig} anos disponíveis`]
+                  : ['wait', 'Mapas anuais de vigor', 'em geração']);
+  items.push(['ok', 'Consulta por CAR ativo', 'digite o código e baixe gráficos e mapa']);
+  items.push(['wait', 'Conversões e idade da pastagem', 'em processamento (planilha por CAR)']);
+
+  strip.innerHTML = items.map(([s, t, d]) =>
+    `<div class="item"><span class="dot ${s}"></span><span class="txt"><b>${t}</b><br>${d}</span></div>`).join('');
+})();
 </script>
 </body>
 </html>
