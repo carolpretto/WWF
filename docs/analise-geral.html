@@ -212,6 +212,12 @@
     </div>
     <div class="footnote" id="terr-nota">MapBiomas Coleção 11, agregado a 250 m sobre o polígono oficial
       (IBGE) — inclui todas as áreas do território, com ou sem CAR.</div>
+    <div class="card" style="margin:14px 0 0">
+      <div class="cardhead"><h3>Vigor da pastagem no território</h3>
+        <span class="subtle">soma dos imóveis ativos (CAR) · 2000–2025</span></div>
+      <div class="plot" id="terr-vigor" style="min-height:340px"></div>
+      <div class="footnote" id="terr-vigor-nota"></div>
+    </div>
   </section>
 
   <section class="card" style="margin-top:16px">
@@ -964,7 +970,7 @@ function renderAll(){
   const gid = (id) => document.getElementById(id);
   const nivelSel = gid('terr-nivel'), nomeIn = gid('terr-nome'), list = gid('terr-list'), anoSel = gid('terr-ano');
   if (!nivelSel) return;
-  let TERR = null, chC = null, chE = null;
+  let TERR = null, chC = null, chE = null, chV = null;
   const BIO = ['Amazônia', 'Caatinga', 'Cerrado', 'Mata Atlântica', 'Pampa', 'Pantanal'];
   const UFS = ['MT', 'MS'];
   const MUNS = ['Araputanga', 'Barra do Bugres', 'Cáceres', 'Denise',
@@ -1016,16 +1022,80 @@ function renderAll(){
     return codes.reduce((s, c) => s + (cls[String(c)] || 0), 0);
   }
 
+  const deacc = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  function vigCarTerritorio(){
+    const nome = nomeIn.value.trim(), nv = nivelSel.value;
+    if (nv === 'bio' && AGG?.biomas)
+      return AGG.biomas[Object.keys(AGG.biomas).find(k => deacc(k) === deacc(nome))] || null;
+    if (nv === 'uf' && AGG_UF?.ufs)
+      return AGG_UF.ufs[Object.keys(AGG_UF.ufs).find(k => deacc(k) === deacc(nome))] || null;
+    if (nv === 'mun' && AGG?.municipios){
+      const k = Object.keys(AGG.municipios).find(x => deacc(x) === deacc(nome));
+      return k ? AGG.municipios[k] : null;
+    }
+    return null;
+  }
+
+  function renderVigorCar(){
+    const box = gid('terr-vigor'), nota = gid('terr-vigor-nota');
+    if (!box) return;
+    const v = vigCarTerritorio();
+    if (chV){ chV.destroy(); chV = null; }
+    box.innerHTML = '';
+    if (!v || !v.serie){
+      box.innerHTML = '<div class="empty">Sem imóveis ativos com vigor para este recorte.</div>';
+      nota.textContent = 'Vigor da pastagem calculado somente sobre os imóveis ativos (CAR) dentro das cabeceiras; '
+        + 'não representa o território inteiro.';
+      return;
+    }
+    const anos = Object.keys(v.serie).map(Number).sort((a,b)=>a-b);
+    const yRef = Math.min(2025, Math.max(anos[0], +anoSel.value || 2025));
+    const dados = { baixo: [], medio: [], alto: [] };
+    anos.forEach(a => {
+      const s = v.serie[String(a)] || {};
+      const tot = (s.baixo_ha || 0) + (s.medio_ha || 0) + (s.alto_ha || 0);
+      dados.baixo.push(tot > 0 ? 100 * (s.baixo_ha || 0) / tot : null);
+      dados.medio.push(tot > 0 ? 100 * (s.medio_ha || 0) / tot : null);
+      dados.alto.push(tot > 0 ? 100 * (s.alto_ha || 0) / tot : null);
+    });
+    const CORES_V = { baixo:'#fa6970', medio:'#f7b47e', alto:'#44b160' };
+    const NOMES_V = { baixo:'Baixo vigor', medio:'Médio vigor', alto:'Alto vigor' };
+    chV = new Chart(cv('terr-vigor'), {
+      type:'bar',
+      data:{labels:anos, datasets:['baixo','medio','alto'].map(k=>({
+        label:NOMES_V[k], data:dados[k], backgroundColor:CORES_V[k],
+        stack:'v', borderWidth:0, barPercentage:0.86, categoryPercentage:0.92}))},
+      options:{...baseCfg(),
+        plugins:{...baseCfg().plugins,
+          tooltip:{...baseCfg().plugins.tooltip, callbacks:{label:x=>{
+            const a = anos[x.dataIndex], s = v.serie[String(a)] || {};
+            const ha = k => fmt1(s[k+'_ha'] || 0);
+            return ` ${x.dataset.label}: ${fmt1(x.parsed.y)}% (${ha(x.datasetIndex===0?'baixo':x.datasetIndex===1?'medio':'alto')} ha)`;
+          }}}},
+        scales:{
+          x:{stacked:true, ticks:{color:cssv('--muted'), maxRotation:0, autoSkip:true}, grid:{display:false}},
+          y:{stacked:true, max:100, ticks:{color:cssv('--muted'), callback:v=>v+'%'}, grid:{color:cssv('--line')}}
+        }}
+    });
+    const s = v.serie[String(yRef)] || {};
+    const tot = (s.baixo_ha || 0) + (s.medio_ha || 0) + (s.alto_ha || 0);
+    const pct = (k) => tot > 0 ? fmt1(100 * (s[k] || 0) / tot) + '%' : '—';
+    nota.textContent = `${yRef}: ${fmt1(tot)} ha de pastagem com vigor classificado em ${v.n_cars || 0} imóveis ativos — `
+      + `baixo ${pct('baixo_ha')}, médio ${pct('medio_ha')}, alto ${pct('alto_ha')}. `
+      + 'Vigor é condição da pastagem, não diagnóstico de degradação; a soma cobre apenas imóveis cadastrados no CAR.';
+  }
+
   function render(){
     const u = unidade();
     gid('terr-nota').textContent = (nivelSel.value === 'mun')
       ? 'Estatísticas territoriais por município em preparação — use a comparação municipal (CARs ativos) mais abaixo.'
       : TERR
-        ? 'Estatísticas oficiais do MapBiomas (Coleção 11) para o território inteiro (polígono IBGE). Vigor territorial em processamento.'
+        ? 'Estatísticas oficiais do MapBiomas (Coleção 11) para o território inteiro (polígono IBGE). Vigor: soma dos imóveis ativos no território (gráfico abaixo).'
         : 'Estatísticas do território em preparação.';
     if (!u){
       if (chC){ chC.destroy(); chC = null; }
       if (chE){ chE.destroy(); chE = null; }
+      renderVigorCar();
       return;
     }
     const y = +anoSel.value;
@@ -1053,6 +1123,7 @@ function renderAll(){
         borderWidth:1.5, pointRadius:0, tension:.15}))},
       options: baseCfg(true)
     });
+    renderVigorCar();
   }
 
   nivelSel.addEventListener('change', () => { fillList(); render(); });
@@ -1061,6 +1132,12 @@ function renderAll(){
   try { TERR = await fetch('data/terr_oficial.json').then(r => { if (!r.ok) throw 0; return r.json(); }); }
   catch(e){ TERR = null; }
   fillList(); render();
+  let espera = 0;
+  const tmr = setInterval(() => {
+    if ((typeof AGG !== 'undefined' && AGG && AGG_UF) || ++espera > 60){
+      clearInterval(tmr); renderVigorCar();
+    }
+  }, 250);
 })();
 </script>
 </body>

@@ -76,7 +76,8 @@ def ganho_perda(df, by):
 NOTAS = [
     'uso_territorio_oficial: estatísticas oficiais do MapBiomas (Coleção 11) para o TERRITÓRIO INTEIRO (polígono IBGE).',
     'uso_cars_ativos / vigor_cars_ativos / ganho_perda_cars_ativos: soma das áreas dos CARs ATIVOS (inclui apenas imóveis cadastrados).',
-    'Vigor territorial (bioma/estado inteiro) será adicionado quando o processamento no GEE concluir.',
+    'vigor_cars_ativos: vigor da pastagem somando os CARs ativos do recorte (não é o território inteiro; o produto oficial de vigor territorial não é publicado em planilha).',
+    'conversoes_codigo: pastagem convertida para cada código original de destino, por CAR e ano.',
     'Áreas em hectares; classes originais preservadas na aba oficial.'
 ]
 
