@@ -114,6 +114,21 @@
 
   <div class="grid2" style="margin-top:16px">
     <section class="card">
+      <div class="cardhead"><h3>Matriz 3×3 de vigor</h3>
+        <div class="filters" style="margin:0"><div><label>Par de anos</label><select id="vp-pair"></select></div></div>
+      </div>
+      <div class="tablewrap" id="vp-mat"></div>
+      <div class="footnote">Cruzamento pixel a pixel entre anos consecutivos disponíveis; vigor válido nos dois anos.</div>
+    </section>
+    <section class="card">
+      <div class="cardhead"><h3>Balanço das mudanças de vigor</h3></div>
+      <div class="plot" id="c-bal"></div>
+      <div class="footnote">Melhoria (subiu de classe), estabilidade e redução, por par de anos.</div>
+    </section>
+  </div>
+
+  <div class="grid2" style="margin-top:16px">
+    <section class="card">
       <div class="cardhead"><h3>Conversões de pastagem por destino</h3></div>
       <div class="plot" id="c-conv"></div>
       <div class="footnote">Eventos anuais de conversão (cruzamento espacial) por grupo de destino.</div>
@@ -121,8 +136,8 @@
     <section class="card">
       <div class="cardhead"><h3>Vigor antes da conversão (estimativa)</h3></div>
       <div class="plot" id="c-convvig"></div>
-      <div class="footnote">Estimativa pela composição de vigor do imóvel no ano anterior à conversão;
-        a versão pixel a pixel entra quando a série completa de vigor estiver disponível.</div>
+      <div class="footnote">Vigor do pixel no ano anterior à conversão (pares anuais disponíveis);
+        a estimativa por composição do imóvel é usada apenas quando o pixel não está disponível.</div>
     </section>
   </div>
 
@@ -225,7 +240,7 @@ const fmt = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 0});
 const fmt1 = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const state = {mun:'', bio:'', ano0:1985, ano1:2025, ref:2020, unit:'ha'};
-let REG=null, AM=null, KP=null, MAN=null, BIO=null, AGG=null, AGU=null, CONV=null, CVV=null, PERS=null, BOX=null;
+let REG=null, AM=null, KP=null, MAN=null, BIO=null, AGG=null, AGU=null, CONV=null, CVV=null, PERS=null, BOX=null, VP=null;
 let charts = {};
 
 const CORES = {'Pastagem':'#edde8e','Formação Florestal':'#1f8d49','Formação Savânica':'#7dc975',
@@ -259,6 +274,7 @@ async function load(){
   CVV = await fetch('data/agg_conv_vigor.json').then(r=>r.json()).catch(()=>null);
   PERS = await fetch('data/agg_persistencia.json').then(r=>r.json()).catch(()=>null);
   BOX = await fetch('data/agg_box.json').then(r=>r.json()).catch(()=>null);
+  VP = await fetch('data/agg_vig_pixel.json').then(r=>r.json()).catch(()=>null);
 }
 
 function findKey(obj, name){
@@ -460,11 +476,78 @@ function chartVigorLine(){
   });
 }
 
+function recorteVP(kind){
+  const obj = VP?.[kind];
+  if (!obj) return null;
+  if (state.mun){ const m = findKey(obj.municipios, state.mun); if (m) return m; }
+  if (state.bio){ const b = findKey(obj.biomas, state.bio); if (b) return b; }
+  return obj.regiao;
+}
+
+function renderVP(){
+  if (!VP) return;
+  const pairSel = document.getElementById('vp-pair');
+  const pairs = VP.pares || [];
+  if (pairSel && !pairSel.options.length){
+    pairs.forEach(([i, f]) => pairSel.add(new Option(`${i} → ${f}`, `${i}-${f}`)));
+    if (pairs.length){
+      const [li, lf] = pairs[pairs.length - 1];
+      pairSel.value = `${li}-${lf}`;
+    }
+    pairSel.onchange = drawVPMat;
+  }
+  drawVPMat();
+  renderBalanco();
+}
+
+function drawVPMat(){
+  const sel = document.getElementById('vp-pair');
+  if (!sel || !sel.value) return;
+  const [i, f] = sel.value.split('-').map(Number);
+  const mat = recorteVP('matriz') || [];
+  const rows = mat.filter(r => r.i === i && r.f === f);
+  const N = ['Baixo', 'Médio', 'Alto'];
+  let max = 0; rows.forEach(r => { if (r.ha > max) max = r.ha; });
+  const get = (a, b) => (rows.find(r => r.a === a && r.b === b) || {}).ha || 0;
+  let html = `<table><thead><tr><th>${i} \\ ${f}</th>` + N.map(n => `<th class="num">${n}</th>`).join('') + '</tr></thead><tbody>';
+  for (let a = 1; a <= 3; a++){
+    html += `<tr><td><strong>${N[a-1]}</strong></td>`;
+    for (let b = 1; b <= 3; b++){
+      const v = get(a, b); const t = max ? v / max : 0;
+      html += `<td class="num" style="background:rgba(23,73,62,${0.05 + 0.8 * t});color:${t > 0.6 ? '#fff' : 'inherit'}">${v ? fmt(v) : '–'}</td>`;
+    }
+    html += '</tr>';
+  }
+  document.getElementById('vp-mat').innerHTML = html + '</tbody></table>';
+}
+
+function renderBalanco(){
+  const b = recorteVP('balanco');
+  if (!b || !Object.keys(b).length) return;
+  const inis = Object.keys(b).map(Number).sort((x, y) => x - y);
+  const labels = inis.map(i => `${i}→${b[i].f}`);
+  if (charts.bal) charts.bal.destroy();
+  charts.bal = new Chart(document.getElementById('c-bal'), {
+    type:'bar',
+    data:{labels, datasets:[
+      {label:'Melhoria', data:inis.map(i => b[i].melhoria), backgroundColor:'#44b160'},
+      {label:'Estabilidade', data:inis.map(i => b[i].estabilidade), backgroundColor:'#c9cfc9'},
+      {label:'Redução', data:inis.map(i => b[i].reducao), backgroundColor:'#fa6970'}]},
+    options: baseCfg(true)
+  });
+}
+
 function chartPersistencia(){
-  if (!PERS){ $('c-pers').innerHTML = '<div class="empty">Persistência em processamento.</div>'; return; }
-  const key = state.mun ? 'municipios' : (state.bio ? 'biomas' : 'regiao');
-  const d = state.mun ? findKey(PERS.municipios, state.mun)
-          : state.bio ? findKey(PERS.biomas, state.bio) : PERS.regiao;
+  let d = null;
+  if (VP && VP.persistencia){
+    d = state.mun ? findKey(VP.persistencia.municipios, state.mun)
+      : state.bio ? findKey(VP.persistencia.biomas, state.bio) : VP.persistencia.regiao;
+  }
+  if (!d){
+    if (!PERS){ $('c-pers').innerHTML = '<div class="empty">Persistência em processamento.</div>'; return; }
+    d = state.mun ? findKey(PERS.municipios, state.mun)
+      : state.bio ? findKey(PERS.biomas, state.bio) : PERS.regiao;
+  }
   if (!d || !d.faixas){ $('c-pers').innerHTML = '<div class="empty">Sem dados para o recorte.</div>'; return; }
   $('pers-med').textContent = `mediana: ${fmt1(d.mediana)}% · ${fmt(d.n_cars)} imóveis`;
   if (charts.pers) charts.pers.destroy();
@@ -499,8 +582,25 @@ function chartConversao(){
 }
 
 function chartConvVigor(){
+  const cv = recorteVP('conv_vigor');
+  if (cv && cv.length){
+    const crops = cv.filter(r => r.grupo === 'soja' || r.grupo === 'outras_culturas');
+    const anos = [...new Set(crops.map(r => r.ano))].sort((a, b) => a - b);
+    const val = (a, k) => crops.filter(r => r.ano === a && r.vigor === k).reduce((s, r) => s + r.ha, 0);
+    if (charts.cvv) charts.cvv.destroy();
+    charts.cvv = new Chart($('c-convvig'), {
+      type:'bar',
+      data:{labels:anos, datasets:[
+        {label:'Baixo', data:anos.map(a => val(a, 1)), backgroundColor:'#fa6970', stack:'cv'},
+        {label:'Médio', data:anos.map(a => val(a, 2)), backgroundColor:'#f7b47e', stack:'cv'},
+        {label:'Alto', data:anos.map(a => val(a, 3)), backgroundColor:'#44b160', stack:'cv'}]},
+      options:{...baseCfg(), scales:{...baseCfg().scales,
+        y:{...baseCfg().scales.y, stacked:true}, x:{...baseCfg().scales.x, stacked:true}}}
+    });
+    return;
+  }
   if (!CVV){ $('c-convvig').innerHTML = '<div class="empty">Estimativa em processamento.</div>'; return; }
-  const key = state.mun ? 'mun:'+state.mun : (state.bio ? 'bio:'+state.bio : 'regiao');
+  const key = state.mun ? 'mun:' + state.mun : (state.bio ? 'bio:' + state.bio : 'regiao');
   let rows = (CVV.dados || []).filter(d => d.recorte === key);
   if (!rows.length) rows = (CVV.dados || []).filter(d => d.recorte === 'regiao');
   const anos = rows.map(d => d.ano);
@@ -681,6 +781,7 @@ function recorte(){
 function renderAll(){
   kpis(); chartComposicao(); chartEvolucao(); chartClasses(); chartSaldo();
   chartVigorBar(); chartVigorLine(); chartConversao(); chartConvVigor(); chartPersistencia();
+  renderVP();
   renderBoxMun(); renderScatter(); renderMun100(); renderRanking();
   tabelaMunicipios(); recorte();
 }
