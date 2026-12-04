@@ -159,6 +159,21 @@
     <div class="tablewrap"><table id="t-mun"></table></div>
   </section>
 
+  <div class="grid2" style="margin-top:16px">
+    <section class="card">
+      <div class="cardhead"><h3>Distribuição do baixo vigor por município</h3><span class="subtle">mediana e intervalo por imóvel</span></div>
+      <div id="box-mun" style="min-height:360px"></div>
+      <div class="footnote">Cada barra mostra a mediana do % de pasto em baixo vigor entre os imóveis do
+        município; a linha cobre o intervalo interquartil (p25–p75).</div>
+    </section>
+    <section class="card">
+      <div class="cardhead"><h3>Dispersão: vegetação nativa × baixo vigor</h3><span class="subtle">um ponto por imóvel (amostra)</span></div>
+      <div id="scatter" style="min-height:360px"></div>
+      <div class="footnote">Eixos: % de vegetação nativa no imóvel × % da pastagem em baixo vigor.
+        Tamanho = área do imóvel. Cores por bioma. Sem classificação automática de risco.</div>
+    </section>
+  </div>
+
   <section class="card" style="margin-top:16px">
     <div class="cardhead"><h3>Biomas das cabeceiras</h3></div>
     <div class="grid2">
@@ -193,7 +208,7 @@ const fmt = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 0});
 const fmt1 = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const state = {mun:'', bio:'', ano0:1985, ano1:2025, ref:2020, unit:'ha'};
-let REG=null, AM=null, KP=null, MAN=null, BIO=null, AGG=null, AGU=null, CONV=null, CVV=null, PERS=null;
+let REG=null, AM=null, KP=null, MAN=null, BIO=null, AGG=null, AGU=null, CONV=null, CVV=null, PERS=null, BOX=null, SCT=null;
 let charts = {};
 
 const CORES = {'Pastagem':'#edde8e','Formação Florestal':'#1f8d49','Formação Savânica':'#7dc975',
@@ -226,6 +241,8 @@ async function load(){
   CONV = await fetch('data/agg_conversoes.json').then(r=>r.json()).catch(()=>null);
   CVV = await fetch('data/agg_conv_vigor.json').then(r=>r.json()).catch(()=>null);
   PERS = await fetch('data/agg_persistencia.json').then(r=>r.json()).catch(()=>null);
+  BOX = await fetch('data/agg_box.json').then(r=>r.json()).catch(()=>null);
+  SCT = await fetch('data/scatter.json').then(r=>r.json()).catch(()=>null);
 }
 
 function findKey(obj, name){
@@ -483,6 +500,52 @@ function chartConvVigor(){
   });
 }
 
+function renderBoxMun(){
+  if (!BOX || !BOX.municipios){ $('box-mun').innerHTML = '<div class="empty">Dados por município em processamento.</div>'; return; }
+  const entries = Object.entries(BOX.municipios)
+    .sort((a,b) => b[1].n - a[1].n).slice(0, 15)
+    .sort((a,b) => a[1].med - b[1].med);
+  const nomes = entries.map(e => e[0]);
+  const med = entries.map(e => e[1].med);
+  const plus = entries.map(e => Math.max(e[1].p75 - e[1].med, 0));
+  const minus = entries.map(e => Math.max(e[1].med - e[1].p25, 0));
+  const cores = entries.map(([m]) => (state.mun && m.toLowerCase() === state.mun.toLowerCase()) ? '#17493e' : '#3d7d5f');
+  const texto = entries.map(e => `${e[0]}<br>n=${fmt(e[1].n)} · mediana ${fmt1(e[1].med)}%<br>p25–p75: ${fmt1(e[1].p25)}–${fmt1(e[1].p75)}%`);
+  Plotly.newPlot('box-mun', [{
+    type:'bar', orientation:'h', y:nomes, x:med, marker:{color:cores},
+    error_x:{type:'data', array:plus, arrayminus:minus, color:'#5c6f66', thickness:1.2, width:3},
+    hovertemplate:'%{text}<extra></extra>', text:texto
+  }], {margin:{l:130,r:20,t:10,b:36}, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+      font:{family:'Segoe UI, system-ui', size:11, color:'#172e29'},
+      xaxis:{title:'% de pasto em baixo vigor (mediana)', gridcolor:'#e7efe9', zerolinecolor:'#c2c2c2'},
+      yaxis:{automargin:true}}, {displayModeBar:false, responsive:true});
+}
+
+function renderScatter(){
+  if (!SCT || !SCT.pontos){ $('scatter').innerHTML = '<div class="empty">Dispersão em processamento.</div>'; return; }
+  let pts = SCT.pontos;
+  if (state.bio) pts = pts.filter(p => p.bio === state.bio);
+  if (state.mun) pts = pts.filter(p => (p.mun||'').toLowerCase() === state.mun.toLowerCase());
+  const CORES = {'Amazônia':'#2c6b4f', 'Cerrado':'#d9a441', 'Pantanal':'#3f77a5', 'Sem bioma':'#9aa79c'};
+  const byBio = {};
+  pts.forEach(p => { (byBio[p.bio] = byBio[p.bio] || []).push(p); });
+  const traces = Object.entries(byBio).map(([bio, arr]) => ({
+    type:'scattergl', mode:'markers', name:bio,
+    x:arr.map(p=>p.nat), y:arr.map(p=>p.low),
+    text:arr.map(p=>`${p.mun}<br>nativa ${fmt1(p.nat)}% · baixo vigor ${fmt1(p.low)}% · ${fmt(p.area)} ha`),
+    hovertemplate:'%{text}<extra></extra>',
+    marker:{size:arr.map(p=>Math.max(4, Math.min(16, Math.sqrt(p.area||1)/2))),
+            color:CORES[bio]||'#9aa79c', opacity:.55, line:{width:0}}
+  }));
+  Plotly.newPlot('scatter', traces, {
+    margin:{l:52,r:12,t:10,b:42}, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+    font:{family:'Segoe UI, system-ui', size:11, color:'#172e29'},
+    xaxis:{title:'Vegetação nativa (% do imóvel)', range:[0,100], gridcolor:'#e7efe9'},
+    yaxis:{title:'Pasto em baixo vigor (%)', range:[0,100], gridcolor:'#e7efe9'},
+    legend:{orientation:'h'}
+  }, {displayModeBar:false, responsive:true});
+}
+
 function tabelaMunicipios(){
   const ref = String(state.ref);
   let rows = [];
@@ -560,6 +623,7 @@ function recorte(){
 function renderAll(){
   kpis(); chartComposicao(); chartEvolucao(); chartClasses(); chartSaldo();
   chartVigorBar(); chartVigorLine(); chartConversao(); chartConvVigor(); chartPersistencia();
+  renderBoxMun(); renderScatter();
   tabelaMunicipios(); recorte();
 }
 
