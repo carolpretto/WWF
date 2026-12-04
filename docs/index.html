@@ -14,7 +14,7 @@
     --series-5:#ee7fac; --series-6:#008a17;
     --ord-1:#84b9f3; --ord-2:#338ced; --ord-3:#1b64be;
     --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d;
-    --maxw:1080px;
+    --maxw:1120px;
   }
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) {
@@ -30,253 +30,304 @@
   body{margin:0;background:var(--page);color:var(--text-primary);
        font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
   .wrap{max-width:var(--maxw);margin:0 auto;padding:0 16px}
-  header.hero{padding:56px 0 24px}
+  header.hero{padding:46px 0 20px}
   .eyebrow{color:var(--text-secondary);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
-  h1{font-size:clamp(26px,4vw,40px);line-height:1.15;margin:8px 0 12px;font-weight:650}
-  .lede{color:var(--text-secondary);font-size:17px;max-width:74ch;margin:0}
+  h1{font-size:clamp(26px,4vw,42px);line-height:1.12;margin:8px 0 12px;font-weight:680}
+  .lede{color:var(--text-secondary);font-size:17px;max-width:76ch;margin:0}
   .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
   .badge{font-size:12.5px;color:var(--text-secondary);border:1px solid var(--border);
          padding:4px 10px;border-radius:999px;background:var(--surface-1)}
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:32px 0 8px}
-  .kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
-  .kpi .v{font-size:28px;font-weight:650;letter-spacing:-.01em}
+  .tabs{display:flex;gap:8px;margin:26px 0 0;border-bottom:1px solid var(--border);padding-bottom:10px}
+  .tabbtn{font:inherit;font-size:14.5px;padding:9px 16px;border-radius:10px;cursor:pointer;
+          border:1px solid var(--border);background:var(--surface-1);color:var(--text-secondary)}
+  .tabbtn.active{background:var(--series-1);border-color:var(--series-1);color:#fff;font-weight:600}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:26px 0 6px}
+  .kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
+  .kpi .v{font-size:30px;font-weight:680;letter-spacing:-.01em}
   .kpi .l{color:var(--text-secondary);font-size:13px;margin-top:2px}
-  section{margin:44px 0}
-  h2{font-size:22px;margin:0 0 4px;font-weight:650}
-  .sub{color:var(--text-secondary);font-size:14.5px;margin:0 0 16px;max-width:80ch}
-  .card{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:16px 16px 12px}
-  .chart{position:relative;height:320px}
-  .chart.tall{height:390px}
+  section{margin:46px 0}
+  .sec-head{margin-bottom:16px}
+  h2{font-size:23px;margin:0 0 4px;font-weight:680}
+  .sub{color:var(--text-secondary);font-size:14.5px;margin:0;max-width:82ch}
+  .card{background:var(--surface-1);border:1px solid var(--border);border-radius:16px;padding:18px 18px 12px;
+        box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .chart{position:relative;height:330px}
+  .chart.tall{height:400px}
   figcaption{color:var(--text-secondary);font-size:12.5px;margin-top:8px}
-  .filters{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+  .filters{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 14px}
   .filters label{font-size:12.5px;color:var(--text-secondary);display:block;margin-bottom:2px}
-  select,input[type=text]{font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;
+  select,input[type=text]{font:inherit;font-size:14px;padding:7px 11px;border-radius:9px;
        border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
-  select{max-width:260px}
+  select{max-width:280px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  @media(max-width:840px){.grid2{grid-template-columns:1fr}}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
   table{width:100%;border-collapse:collapse;font-size:14px}
-  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--grid);white-space:nowrap}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
   th{color:var(--text-secondary);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
   td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   .hm-wrap{overflow-x:auto}
   .hm td{padding:4px 6px;font-size:11.5px;border:none;color:var(--text-secondary)}
   .hm td.cell{border-radius:3px;color:transparent;min-width:26px;height:18px}
-  .hm-legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);margin-top:8px}
+  .hm-legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);margin-top:8px;flex-wrap:wrap}
   .hm-legend .bar{height:10px;width:180px;border-radius:4px;
      background:linear-gradient(90deg,#cce3fd,#9dc8f7,#6aabf1,#338ced,#2370cd,#1757ac,#0e3d7e)}
-  img.map{width:100%;height:auto;border-radius:10px;display:block}
-  .note{background:var(--surface-1);border:1px solid var(--border);border-left:3px solid var(--serious);
-        border-radius:8px;padding:12px 14px;font-size:14px;color:var(--text-secondary)}
+  img.map{width:100%;height:auto;border-radius:12px;display:block;border:1px solid var(--border)}
+  .shot{background:var(--surface-1);border:1px solid var(--border);border-radius:16px;padding:14px}
+  .shot img{width:100%;height:auto;border-radius:10px;display:block}
+  .shot .cap{font-size:12.5px;color:var(--text-secondary);margin-top:8px}
+  .swatches{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--text-secondary);margin-top:6px}
+  .swatches span{display:inline-flex;align-items:center;gap:6px}
+  .swatches i{width:12px;height:12px;border-radius:3px;display:inline-block}
+  input[type=range]{accent-color:var(--series-1);width:100%}
+  .status{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:18px 0 0}
+  .status .item{display:flex;gap:8px;align-items:flex-start;background:var(--surface-1);
+                border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:13.5px}
+  .status .dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:0 0 9px}
+  .status .ok{background:var(--good)} .status .wait{background:var(--warning)}
+  .status .txt{color:var(--text-secondary)} .status .txt b{color:var(--text-primary);font-weight:600}
+  .bio-bar{height:10px;border-radius:5px;background:var(--series-1)}
+  .bio-row{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;padding:6px 0;font-size:13.5px}
+  .bio-row .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-secondary)}
   .methods p{color:var(--text-secondary);font-size:14.5px;max-width:85ch}
-  footer{padding:40px 0 60px;color:var(--text-secondary);font-size:13px}
+  footer{padding:44px 0 64px;color:var(--text-secondary);font-size:13px}
   a{color:var(--series-1)}
   .dl{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
   .btn{display:inline-block;font-size:13.5px;text-decoration:none;color:var(--text-primary);cursor:pointer;
-       border:1px solid var(--border);border-radius:8px;padding:7px 12px;background:var(--surface-1)}
+       border:1px solid var(--border);border-radius:9px;padding:8px 13px;background:var(--surface-1)}
   .btn:hover{border-color:var(--axis)}
   #car-panel{display:none}
   .car-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
   .car-code{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--text-secondary);word-break:break-all}
-  .car-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
-  @media(max-width:840px){.car-grid{grid-template-columns:1fr}}
-  canvas#car-map{width:100%;max-width:420px;height:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface-1)}
-  .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--text-secondary)}
-  .topnav{position:sticky;top:0;z-index:20;background:var(--page);border-bottom:1px solid var(--border);
-          display:flex;gap:14px;flex-wrap:wrap;padding:10px 0;font-size:13.5px}
-  .topnav a{color:var(--text-secondary);text-decoration:none;padding:2px 0}
-  .topnav a:hover{color:var(--text-primary)}
-  .status{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:18px 0 0}
-  .status .item{display:flex;gap:8px;align-items:flex-start;background:var(--surface-1);border:1px solid var(--border);
-                border-radius:10px;padding:10px 12px;font-size:13.5px}
-  .status .dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:0 0 9px}
-  .status .ok{background:var(--good)} .status .wait{background:var(--warning)}
-  .status .txt{color:var(--text-secondary)}
-  .status .txt b{color:var(--text-primary);font-weight:600}
+  .car-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+  @media(max-width:900px){.car-grid{grid-template-columns:1fr}}
+  canvas#car-map{width:100%;max-width:440px;height:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface-1)}
+  .pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--border);color:var(--text-secondary)}
+  .note{background:var(--surface-1);border:1px solid var(--border);border-left:3px solid var(--serious);
+        border-radius:10px;padding:12px 14px;font-size:14px;color:var(--text-secondary)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <nav class="topnav">
-    <a href="#visao">Visão geral</a>
-    <a href="#explorar">Explorar ano/classe</a>
-    <a href="#matriz">Matriz ano × classe</a>
-    <a href="#mapas">Mapas anuais</a>
-    <a href="#composicao">Composição</a>
-    <a href="#imoveis">Imóveis</a>
-    <a href="#consulta">Consultar CAR</a>
-    <a href="#downloads">Downloads</a>
-    <a href="#metodos">Métodos</a>
-  </nav>
-  <header class="hero" id="visao">
-    <div class="eyebrow">WWF-Brasil · SC 006284 · LAPIG-UFG</div>
-    <h1>Pastagens nas Cabeceiras do Pantanal</h1>
-    <p class="lede">Dinâmica da extensão, do vigor e da conversão das pastagens na porção alta da
-      Bacia do Alto Paraguai (MT/MS), com base na Coleção 11 do MapBiomas (30 m) — na paisagem,
-      por município e por imóvel rural ativo do CAR.</p>
-    <div class="badges">
-      <span class="badge">MapBiomas Col. 11</span>
-      <span class="badge">30 m</span>
-      <span class="badge" id="badge-anos">Uso: 1985–2025</span>
-      <span class="badge">Vigor: 2000–2025 (CARs ativos)</span>
-      <span class="badge">SICAR · 30/11/2026</span>
-      <span class="badge">Somente CARs ativos (status AT)</span>
-    </div>
-    <div class="status" id="status-strip"></div>
-  </header>
+  <div class="tabs">
+    <button class="tabbtn active" data-tab="geral">Visão geral da paisagem</button>
+    <button class="tabbtn" data-tab="car">Análise por CAR</button>
+  </div>
 
-  <div class="kpis" id="kpis"></div>
-
-  <section id="explorar">
-    <h2>Explore por ano e por classe</h2>
-    <p class="sub">Escolha um ano e uma classe de uso da terra — ou um município — para ver os números correspondentes.</p>
-    <div class="filters">
-      <div><label for="f-ano">Ano</label><select id="f-ano"></select></div>
-      <div><label for="f-classe">Classe</label><select id="f-classe"></select></div>
-      <div><label for="f-mun">Município (CARs ativos)</label><select id="f-mun"><option value="">Todos</option></select></div>
-    </div>
-    <div class="grid2">
-      <div class="card">
-        <div class="chart" id="c-classe"></div>
-        <figcaption id="cap-classe"></figcaption>
+  <!-- ================= ABA 1 ================= -->
+  <div id="tab-geral">
+    <header class="hero">
+      <div class="eyebrow">WWF-Brasil · SC 006284 · LAPIG-UFG</div>
+      <h1>Pastagens nas Cabeceiras do Pantanal</h1>
+      <p class="lede">Extensão, vigor e conversão das pastagens na porção alta da Bacia do
+        Alto Paraguai (MT/MS) — Coleção 11 do MapBiomas (30 m), na paisagem, por município,
+        por bioma e por imóvel rural ativo do CAR.</p>
+      <div class="badges">
+        <span class="badge">MapBiomas Col. 11</span>
+        <span class="badge">30 m</span>
+        <span class="badge" id="badge-anos">Uso: 1985–2025</span>
+        <span class="badge">Vigor: 2000–2025</span>
+        <span class="badge">SICAR · 30/11/2026</span>
+        <span class="badge">Somente CARs ativos</span>
       </div>
-      <div class="card">
-        <div class="chart" id="c-mun"></div>
-        <figcaption id="cap-mun"></figcaption>
+      <div class="status" id="status-strip"></div>
+    </header>
+
+    <div class="kpis" id="kpis"></div>
+
+    <section id="explorar">
+      <div class="sec-head">
+        <h2>Explore por ano, classe e município</h2>
+        <p class="sub">Escolha um ano e uma classe de uso — ou um município — para ver os números correspondentes.</p>
       </div>
-    </div>
-  </section>
+      <div class="filters">
+        <div><label for="f-ano">Ano</label><select id="f-ano"></select></div>
+        <div><label for="f-classe">Classe</label><select id="f-classe"></select></div>
+        <div><label for="f-mun">Município (CARs ativos)</label><select id="f-mun"><option value="">Todos</option></select></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="chart" id="c-classe"></div><figcaption id="cap-classe"></figcaption></div>
+        <div class="card"><div class="chart" id="c-mun"></div><figcaption id="cap-mun"></figcaption></div>
+      </div>
+    </section>
 
-  <section id="matriz">
-    <h2>Matriz classe × ano</h2>
-    <p class="sub">Hectares por classe de uso da terra em cada ano da série — a célula mais escura é a maior área.</p>
-    <div class="card"><div class="hm-wrap"><table class="hm" id="heatmap"></table></div>
-      <div class="hm-legend"><span>0</span><div class="bar"></div><span id="hm-max">máx</span><span>ha</span></div>
-    </div>
-  </section>
-
-  <section id="mapas" style="display:none">
-    <h2>Acompanhe a mudança no território</h2>
-    <p class="sub">Escolha um ano para ver a paisagem naquele momento — uso e cobertura (classes do
-      MapBiomas) e vigor da pastagem. Resolução de visualização (~700 m/px); os rasters de 30 m
-      são os arquivos de trabalho.</p>
-    <div class="grid2">
-      <div class="card">
-        <div class="filters" style="align-items:flex-end">
-          <div style="flex:1"><label for="map-uso-ano">Uso e cobertura — ano</label>
-            <input type="range" id="map-uso-ano" min="0" max="0" style="width:100%"></div>
-          <span class="pill" id="map-uso-label"></span>
+    <section id="mapas" style="display:none">
+      <div class="sec-head">
+        <h2>Mapas anuais — acompanhe a mudança</h2>
+        <p class="sub">Arraste o seletor de ano para ver a paisagem naquele momento (resolução de
+          visualização ~700 m/px). Uso e cobertura pela legenda do MapBiomas; vigor em três classes.</p>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="filters" style="align-items:flex-end">
+            <div style="flex:1"><label for="map-uso-ano">Uso e cobertura — ano</label>
+              <input type="range" id="map-uso-ano" min="0" max="0"></div>
+            <span class="pill" id="map-uso-label"></span>
+          </div>
+          <img class="map" id="map-uso-img" alt="Mapa de uso e cobertura por ano">
+          <div class="swatches" id="legenda-uso"></div>
         </div>
-        <img class="map" id="map-uso-img" alt="Mapa de uso e cobertura por ano">
-        <div class="hm-legend" id="legenda-uso" style="flex-wrap:wrap;gap:10px"></div>
+        <div class="card">
+          <div class="filters" style="align-items:flex-end">
+            <div style="flex:1"><label for="map-vig-ano">Vigor da pastagem — ano</label>
+              <input type="range" id="map-vig-ano" min="0" max="0"></div>
+            <span class="pill" id="map-vig-label"></span>
+          </div>
+          <img class="map" id="map-vig-img" alt="Mapa de vigor da pastagem por ano">
+          <div class="swatches" id="legenda-vigor"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sintese">
+      <div class="sec-head">
+        <h2>Mapas de síntese por imóvel</h2>
+        <p class="sub">Cada polígono é um CAR ativo. Onde o pasto está mais degradado e onde estão as
+          áreas de pastagem, em hectares. O mapa de vigor antes da conversão para lavoura entra em seguida.</p>
+      </div>
+      <div class="grid2">
+        <figure class="shot">
+          <img src="img/car_vigor_baixo.png" alt="Mapa: percentual da pastagem em vigor baixo por CAR">
+          <div class="cap">% da pastagem em <strong>vigor baixo</strong> por imóvel (azul mais escuro = mais pasto degradado).</div>
+        </figure>
+        <figure class="shot">
+          <img src="img/car_pasto.png" alt="Mapa: área de pastagem por CAR">
+          <div class="cap">Área de <strong>pastagem por imóvel</strong> (ha, escala limitada ao percentil 99).</div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="biomas" style="display:none">
+      <div class="sec-head">
+        <h2>Biomas das cabeceiras</h2>
+        <p class="sub">Repartição da paisagem e dos imóveis ativos entre os biomas (malha IBGE 1:250.000).</p>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3 style="font-size:15px;margin:0 0 8px">Paisagem por bioma</h3><div id="bio-paisagem"></div></div>
+        <div class="card"><h3 style="font-size:15px;margin:0 0 8px">Imóveis ativos por bioma</h3><div id="bio-cars"></div></div>
+      </div>
+    </section>
+
+    <section id="matriz">
+      <div class="sec-head">
+        <h2>Matriz classe × ano</h2>
+        <p class="sub">Hectares por classe de uso da terra em cada ano — a célula mais escura é a maior área.</p>
+      </div>
+      <div class="card"><div class="hm-wrap"><table class="hm" id="heatmap"></table></div>
+        <div class="hm-legend"><span>0</span><div class="bar"></div><span id="hm-max">máx</span><span>ha</span></div>
+      </div>
+    </section>
+
+    <section id="composicao">
+      <div class="sec-head">
+        <h2>Composição do uso da terra</h2>
+        <p class="sub">Como a paisagem se divide entre os grandes grupos, a cada ano.</p>
+      </div>
+      <div class="card"><div class="chart tall" id="c-uso"></div></div>
+    </section>
+
+    <section id="imoveis">
+      <div class="sec-head">
+        <h2>Onde estão os imóveis</h2>
+        <p class="sub">Perímetros dos imóveis rurais ativos do CAR que interseptam a paisagem; a linha escura é o limite da região.</p>
+      </div>
+      <div class="card"><img class="map" src="img/mapa_cars.png" alt="Mapa dos imóveis ativos do CAR">
+        <figcaption style="margin-top:10px">Fonte: SICAR (car.gov.br), download 30/11/2026.</figcaption></div>
+    </section>
+
+    <section id="downloads">
+      <div class="sec-head">
+        <h2>Downloads</h2>
+        <p class="sub">Arquivos agregados prontos para reutilização. As planilhas por imóvel são entregues internamente ao projeto.</p>
       </div>
       <div class="card">
-        <div class="filters" style="align-items:flex-end">
-          <div style="flex:1"><label for="map-vig-ano">Vigor da pastagem — ano</label>
-            <input type="range" id="map-vig-ano" min="0" max="0" style="width:100%"></div>
-          <span class="pill" id="map-vig-label"></span>
+        <table>
+          <thead><tr><th>Arquivo</th><th>Conteúdo</th><th class="num">Formato</th></tr></thead>
+          <tbody>
+            <tr><td><a href="data/regional_serie.json" download>Série regional completa</a></td>
+                <td>Hectares por classe e grupo, 1985–2025</td><td class="num">JSON</td></tr>
+            <tr><td><a href="data/car_amostra.json" download>Série dos CARs ativos</a></td>
+                <td>Pastagem e vigor por ano + municípios</td><td class="num">JSON</td></tr>
+            <tr><td><a href="data/biomas.json" download>Biomas</a></td>
+                <td>Paisagem e imóveis por bioma</td><td class="num">JSON</td></tr>
+            <tr><td><a href="data/kpis.json" download>Indicadores</a></td>
+                <td>Área da paisagem, nº de imóveis</td><td class="num">JSON</td></tr>
+            <tr><td><a href="img/mapa_cars.png" download>Mapa dos imóveis ativos</a></td>
+                <td>Perímetros do CAR</td><td class="num">PNG</td></tr>
+            <tr><td><a href="img/car_vigor_baixo.png" download>Mapa: vigor baixo por CAR</a></td>
+                <td>% de pasto em vigor baixo</td><td class="num">PNG</td></tr>
+            <tr><td><a href="img/car_pasto.png" download>Mapa: pasto por CAR</a></td>
+                <td>Área de pastagem por imóvel</td><td class="num">PNG</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= ABA 2 ================= -->
+  <div id="tab-car" style="display:none">
+    <header class="hero" style="padding-top:36px">
+      <div class="eyebrow">Análise aprofundada</div>
+      <h1 style="font-size:30px">Consultar um CAR ativo</h1>
+      <p class="lede">Digite o código completo do imóvel para ver a série de pastagem e vigor,
+        baixar os gráficos e o mapa. A leitura de transições com Sankey entra na próxima atualização.</p>
+    </header>
+    <section id="consulta">
+      <div class="filters">
+        <div style="flex:1;min-width:280px">
+          <label for="car-input">Código do CAR</label>
+          <input type="text" id="car-input" placeholder="MT-0000000-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX" style="width:100%">
         </div>
-        <img class="map" id="map-vig-img" alt="Mapa de vigor da pastagem por ano">
-        <div class="hm-legend" id="legenda-vigor" style="flex-wrap:wrap;gap:10px"></div>
+        <div style="align-self:flex-end"><button class="btn" id="car-buscar">Buscar</button></div>
       </div>
-    </div>
-  </section>
-
-  <section id="composicao">
-    <h2>Composição do uso da terra</h2>
-    <p class="sub">Como a paisagem se divide entre os grandes grupos, a cada ano.</p>
-    <div class="card"><div class="chart tall" id="c-uso"></div></div>
-  </section>
-
-  <section id="imoveis">
-    <h2>Onde estão os imóveis</h2>
-    <p class="sub">Perímetros dos imóveis rurais <strong>ativos</strong> do CAR que interseptam a paisagem; a linha escura é o limite da região de cabeceiras.</p>
-    <div class="card"><img class="map" src="img/mapa_cars.png" alt="Mapa dos imóveis ativos do CAR na paisagem">
-      <figcaption style="margin-top:10px">Fonte: SICAR (car.gov.br), download 30/11/2026.</figcaption></div>
-  </section>
-
-  <section id="consulta">
-    <h2>Consultar um CAR ativo</h2>
-    <p class="sub">Digite o código completo do CAR (ex.: <span class="car-code">MT-5100300-…</span>) para ver a série de
-      pastagem e vigor do imóvel, com download dos gráficos e do mapa em PNG.</p>
-    <div class="filters">
-      <div style="flex:1;min-width:280px">
-        <label for="car-input">Código do CAR</label>
-        <input type="text" id="car-input" placeholder="MT-0000000-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX" style="width:100%">
+      <div class="note" id="car-msg" style="display:none"></div>
+      <div id="car-panel">
+        <div class="car-head">
+          <strong id="car-titulo">Imóvel rural</strong>
+          <span class="car-code" id="car-cod"></span>
+          <span class="pill" id="car-mun"></span>
+          <span class="pill" id="car-status"></span>
+          <span class="pill" id="car-area"></span>
+        </div>
+        <div class="kpis" id="car-kpis"></div>
+        <div class="car-grid" style="margin-top:16px">
+          <div class="card"><div class="chart" id="c-car-pasto"></div>
+            <figcaption>Pastagem no imóvel, por ano (ha).</figcaption></div>
+          <div class="card"><canvas id="car-map" width="720" height="720"></canvas>
+            <figcaption>Limite do imóvel (simplificado), com norte para cima.</figcaption></div>
+        </div>
+        <div class="card" style="margin-top:16px"><div class="chart" id="c-car-vigor"></div>
+          <figcaption>Área de pastagem por classe de vigor, por ano (ha).</figcaption></div>
+        <div class="dl">
+          <button class="btn" id="dl-pasto">Baixar gráfico pastagem (PNG)</button>
+          <button class="btn" id="dl-vigor">Baixar gráfico vigor (PNG)</button>
+          <button class="btn" id="dl-map">Baixar mapa do imóvel (PNG)</button>
+          <button class="btn" id="dl-csv">Baixar série (CSV)</button>
+        </div>
       </div>
-      <div style="align-self:flex-end"><button class="btn" id="car-buscar">Buscar</button></div>
-    </div>
-    <div class="note" id="car-msg" style="display:none"></div>
-    <div id="car-panel">
-      <div class="car-head">
-        <strong id="car-titulo">Imóvel rural</strong>
-        <span class="car-code" id="car-cod"></span>
-        <span class="pill" id="car-mun"></span>
-        <span class="pill" id="car-status"></span>
-        <span class="pill" id="car-area"></span>
-      </div>
-      <div class="kpis" id="car-kpis"></div>
-      <div class="car-grid" style="margin-top:14px">
-        <div class="card"><div class="chart" id="c-car-pasto"></div>
-          <figcaption>Pastagem no imóvel, por ano (ha).</figcaption></div>
-        <div class="card"><canvas id="car-map" width="720" height="720"></canvas>
-          <figcaption>Limite do imóvel (simplificado), com norte para cima.</figcaption></div>
-      </div>
-      <div class="card" style="margin-top:14px"><div class="chart" id="c-car-vigor"></div>
-        <figcaption>Área de pastagem por classe de vigor, por ano (ha).</figcaption></div>
-      <div class="dl">
-        <button class="btn" id="dl-pasto">Baixar gráfico pastagem (PNG)</button>
-        <button class="btn" id="dl-vigor">Baixar gráfico vigor (PNG)</button>
-        <button class="btn" id="dl-map">Baixar mapa do imóvel (PNG)</button>
-        <button class="btn" id="dl-csv">Baixar série (CSV)</button>
-      </div>
-    </div>
-  </section>
+    </section>
+  </div>
 
-  <section id="downloads">
-    <h2>Downloads</h2>
-    <p class="sub">Arquivos agregados prontos para reutilização. Os arquivos por imóvel (planilhas por CAR)
-      são entregues internamente ao projeto.</p>
-    <div class="card">
-      <table>
-        <thead><tr><th>Arquivo</th><th>Conteúdo</th><th class="num">Formato</th></tr></thead>
-        <tbody>
-          <tr><td><a href="data/regional_serie.json" download>Série regional completa</a></td>
-              <td>Hectares por classe e grupo, 1985–2025, na paisagem</td><td class="num">JSON</td></tr>
-          <tr><td><a href="data/car_amostra.json" download>Série dos CARs ativos</a></td>
-              <td>Pastagem e vigor por ano + 12 municípios</td><td class="num">JSON</td></tr>
-          <tr><td><a href="data/kpis.json" download>Indicadores</a></td>
-              <td>Área da paisagem, nº de imóveis, amostra</td><td class="num">JSON</td></tr>
-          <tr><td><a href="img/mapa_cars.png" download>Mapa dos imóveis ativos</a></td>
-              <td>Perímetros do CAR na paisagem</td><td class="num">PNG</td></tr>
-        </tbody>
-      </table>
-      <p class="sub" style="margin:10px 0 0">Em preparação (entram automaticamente quando concluídos):
-        mapas anuais completos de vigor e as análises de conversão e idade da pastagem por imóvel.</p>
-    </div>
-  </section>
-
+  <!-- ================= MÉTODOS ================= -->
   <section id="metodos">
-    <h2>Métodos e limitações</h2>
+    <div class="sec-head"><h2>Métodos e limitações</h2></div>
     <div class="methods">
       <p><strong>Uso e cobertura:</strong> MapBiomas Brasil, Coleção 11, 30 m, série anual 1985–2025.
-        Classes acompanhadas: pastagem (15); vegetação nativa (1, 3–7, 10–12, 49, 50, 77, 84);
+        Classes: pastagem (15); vegetação nativa (1, 3–7, 10–12, 49, 50, 77, 84);
         agricultura (20, 35, 39–41, 46–48, 62); silvicultura (9); mosaico de usos (21); demais (23–26, 29–33, 75, 91).</p>
       <p><strong>Vigor:</strong> Condição de Vigor da Pastagem (EVI/MODIS), 3 classes, 2000–2025.</p>
-      <p><strong>Imóveis:</strong> SICAR (car.gov.br), download de 30/11/2026. Esta página considera
-        <strong>apenas os imóveis com status AT (ativo)</strong> que interseptam a paisagem. A consulta por CAR
-        cobre os imóveis ativos com série estatística disponível.</p>
+      <p><strong>Imóveis:</strong> SICAR (car.gov.br), download 30/11/2026. A página considera apenas os
+        imóveis com status <strong>AT (ativo)</strong>. A consulta por CAR cobre os ativos com série estatística.</p>
+      <p><strong>Biomas:</strong> malha oficial do IBGE (1:250.000, 2019).</p>
       <p><strong>Limitações:</strong> resolução de 30 m (imóveis pequenos têm maior incerteza);
-        2026 não integra a Coleção 11. Áreas em hectares.</p>
-    </div>
-    <div class="dl">
-      <a class="btn" href="data/regional_serie.json" download>Série regional (JSON)</a>
-      <a class="btn" href="data/car_amostra.json" download>Série dos CARs ativos (JSON)</a>
+        2026 não integra a Coleção 11. Áreas em hectares; o mapa de vigor antes da conversão,
+        nesta versão, usa a composição de vigor do imóvel no ano anterior (a versão pixel a pixel
+        será recalculada quando a série completa de vigor estiver disponível).</p>
     </div>
   </section>
 
   <footer>Análise desenvolvida para o WWF-Brasil no âmbito da contratação SC 006284.
-    Dados públicos: MapBiomas e SICAR. Página gerada em dezembro de 2026.</footer>
+    Dados públicos: MapBiomas, SICAR e IBGE. Página gerada em dezembro de 2026.</footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
@@ -295,6 +346,14 @@ const baseCfg = () => ({
            y:{ticks:{color:css('--text-secondary'),callback:v=>fmt(v)},grid:{color:css('--grid')},border:{display:false}}}
 });
 
+// ---- abas ----
+document.querySelectorAll('.tabbtn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabbtn').forEach(x => x.classList.toggle('active', x === b));
+  document.getElementById('tab-geral').style.display = b.dataset.tab === 'geral' ? 'block' : 'none';
+  document.getElementById('tab-car').style.display = b.dataset.tab === 'car' ? 'block' : 'none';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}));
+
 (async () => {
   const [reg, am, kp] = await Promise.all([
     loadJSON('data/regional_serie.json'), loadJSON('data/car_amostra.json'), loadJSON('data/kpis.json')
@@ -305,8 +364,8 @@ const baseCfg = () => ({
   document.getElementById('badge-anos').textContent = `Uso: ${anosReg[0]}–${ult}`;
 
   document.getElementById('kpis').innerHTML = [
-    ['hectares na paisagem de cabeceiras', fmt(kp.regiao_ha)],
-    ['imóveis rurais ativos (CAR) na paisagem', fmt(kp.n_cars)],
+    ['hectares na paisagem', fmt(kp.regiao_ha)],
+    ['imóveis ativos (CAR) na paisagem', fmt(kp.n_cars)],
     [`ha de pastagem na paisagem (${ult})`, fmt(reg.anos[ult].grupos.pastagem)],
     ['imóveis ativos com série de vigor', fmt(am.n_cars)]
   ].map(([l,v])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
@@ -414,7 +473,7 @@ const baseCfg = () => ({
       const shard = ix.mapa[raw];
       if (!shard) {
         painel.style.display = 'none';
-        msg('CAR ativo não encontrado na base de consulta. A busca cobre os imóveis ativos (status AT) que intersectam a paisagem e possuem série estatística. Confira o código completo (formato MT-0000000-…).');
+        msg('CAR ativo não encontrado na base de consulta. A busca cobre os imóveis ativos que intersectam a paisagem e possuem série estatística. Confira o código completo (formato MT-0000000-…).');
         return;
       }
       const data = await loadJSON(`data/cars/${shard}.json`);
@@ -517,7 +576,7 @@ const baseCfg = () => ({
   });
 })();
 
-// ---------- mapas anuais (se disponíveis) ----------
+// ---------- mapas anuais ----------
 (async () => {
   const sec = document.getElementById('mapas');
   let man;
@@ -526,15 +585,15 @@ const baseCfg = () => ({
   sec.style.display = 'block';
 
   const legendUso = [
-    ['#edde8e','Pastagem'], ['#1f8d49','Formação Florestal'], ['#7dc975','Formação Savânica'],
-    ['#d6bc74','Formação Campestre'], ['#ffefc3','Mosaico'], ['#f2a600','Soja/Lavouras'],
+    ['#edde8e','Pastagem'], ['#1f8d49','Floresta'], ['#7dc975','Savana'],
+    ['#d6bc74','Campo'], ['#ffefc3','Mosaico'], ['#f2a600','Soja/Lavouras'],
     ['#519799','Campo alagado'], ['#4178c5','Água'], ['#d6271e','Urbano/outros']
   ];
   document.getElementById('legenda-uso').innerHTML = legendUso.map(([c,l]) =>
-    `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:${c}"></span>${l}</span>`).join('');
+    `<span><i style="background:${c}"></i>${l}</span>`).join('');
   document.getElementById('legenda-vigor').innerHTML = [
     ['#84b9f3','Baixo'], ['#338ced','Médio'], ['#1b64be','Alto'], ['#e8e8e8','Não pastagem']
-  ].map(([c,l]) => `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:${c}"></span>${l}</span>`).join('');
+  ].map(([c,l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('');
 
   function wire(rangeId, imgId, labelId, years, prefix){
     if (!years || !years.length) return;
@@ -551,7 +610,7 @@ const baseCfg = () => ({
   wire('map-vig-ano', 'map-vig-img', 'map-vig-label', man.vigor, 'vigor');
 })();
 
-// ---------- painel de status dos dados ----------
+// ---------- status ----------
 (async () => {
   const strip = document.getElementById('status-strip');
   const items = [];
@@ -559,29 +618,37 @@ const baseCfg = () => ({
   try { reg = await (await fetch('data/regional_serie.json')).json(); } catch(e){}
   try { am = await (await fetch('data/car_amostra.json')).json(); } catch(e){}
   try { man = await (await fetch('img/mapas/manifest.json')).json(); } catch(e){}
-
   if (reg) {
     const a = Object.keys(reg.anos).map(Number).sort((x,y)=>x-y);
-    items.push(['ok', 'Série de uso e cobertura',
-      `${a[0]}–${a[a.length-1]} · ${Object.keys(reg.classes_nomes).length} classes · paisagem completa`]);
-  } else {
-    items.push(['wait', 'Série de uso e cobertura', 'em preparação']);
-  }
-  if (am) {
-    items.push(['ok', 'Vigor por CAR', `2000–2025 · ${fmt(am.n_cars)} CARs ativos`]);
-  } else {
-    items.push(['wait', 'Vigor por CAR', 'em preparação']);
-  }
+    items.push(['ok','Série de uso e cobertura', `${a[0]}–${a[a.length-1]} · ${Object.keys(reg.classes_nomes).length} classes`]);
+  } else items.push(['wait','Série de uso e cobertura','em preparação']);
+  if (am) items.push(['ok','Vigor por CAR', `2000–2025 · ${fmt(am.n_cars)} CARs ativos`]);
+  else items.push(['wait','Vigor por CAR','em preparação']);
   const nUso = man?.uso?.length || 0, nVig = man?.vigor?.length || 0;
-  items.push(nUso ? ['ok', 'Mapas anuais de uso', `${nUso} anos disponíveis`]
-                  : ['wait', 'Mapas anuais de uso', 'em geração']);
-  items.push(nVig ? ['ok', 'Mapas anuais de vigor', `${nVig} anos disponíveis`]
-                  : ['wait', 'Mapas anuais de vigor', 'em geração']);
-  items.push(['ok', 'Consulta por CAR ativo', 'digite o código e baixe gráficos e mapa']);
-  items.push(['wait', 'Conversões e idade da pastagem', 'em processamento (planilha por CAR)']);
-
-  strip.innerHTML = items.map(([s, t, d]) =>
+  items.push(nUso ? ['ok','Mapas anuais de uso', `${nUso} anos disponíveis`] : ['wait','Mapas anuais de uso','em geração']);
+  items.push(nVig ? ['ok','Mapas anuais de vigor', `${nVig} anos disponíveis`] : ['wait','Mapas anuais de vigor','em geração']);
+  items.push(['ok','Consulta por CAR ativo','digite o código e baixe gráficos e mapa']);
+  items.push(['wait','Transições com Sankey','em preparação']);
+  strip.innerHTML = items.map(([s,t,d]) =>
     `<div class="item"><span class="dot ${s}"></span><span class="txt"><b>${t}</b><br>${d}</span></div>`).join('');
+})();
+
+// ---------- biomas ----------
+(async () => {
+  let bio;
+  try { bio = await (await fetch('data/biomas.json')).json(); } catch(e){ return; }
+  const sec = document.getElementById('biomas');
+  sec.style.display = 'block';
+  const maxP = Math.max(...bio.paisagem.map(x=>x.area_ha));
+  const maxC = Math.max(...bio.cars.map(x=>x.cars));
+  document.getElementById('bio-paisagem').innerHTML = bio.paisagem.map(x =>
+    `<div class="bio-row"><span>${x.bioma}</span>
+      <span style="display:block;height:10px"><span class="bio-bar" style="display:block;width:${Math.round(100*x.area_ha/maxP)}%"></span></span>
+      <span class="n">${fmt(x.area_ha)} ha</span></div>`).join('');
+  document.getElementById('bio-cars').innerHTML = bio.cars.map(x =>
+    `<div class="bio-row"><span>${x.bioma}</span>
+      <span style="display:block;height:10px"><span class="bio-bar" style="display:block;width:${Math.round(100*x.cars/maxC)}%"></span></span>
+      <span class="n">${fmt(x.cars)} CARs</span></div>`).join('');
 })();
 </script>
 </body>
