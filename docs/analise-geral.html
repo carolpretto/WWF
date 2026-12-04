@@ -135,10 +135,7 @@
 
   <section class="card" style="margin-top:16px">
     <div class="cardhead"><h3>Matriz de transição — origem × destino</h3>
-      <div class="filters" style="margin:0">
-        <div><label>Ano inicial</label><select id="tr-ini"></select></div>
-        <div><label>Ano final</label><select id="tr-fim"></select></div>
-      </div>
+      <span class="subtle">anos definidos no Sankey abaixo</span>
     </div>
     <div class="tablewrap" id="tr-matriz"></div>
     <div class="footnote">Transições pixel a pixel entre os anos-âncora disponíveis (hectares). A diagonal
@@ -146,14 +143,27 @@
   </section>
 
   <section class="card" style="margin-top:16px">
-    <div class="cardhead"><h3>Fluxos de transição (Sankey)</h3><span class="subtle">mesmos anos selecionados acima</span></div>
-    <div id="tr-sankey" style="min-height:440px"></div>
-    <div class="footnote">Fluxos entre grupos (sem permanência), em hectares.</div>
+    <div class="cardhead"><h3>Fluxos de transição (Sankey)</h3>
+      <div class="filters" style="margin:0">
+        <div><label>Ano inicial</label><select id="tr-ini"></select></div>
+        <div><label>Ano final</label><select id="tr-fim"></select></div>
+      </div>
+    </div>
+    <div id="tr-sankey" style="min-height:520px"></div>
+    <div class="footnote">Os 15 maiores fluxos entre grupos (sem permanência), em hectares.</div>
   </section>
 
   <section class="card" style="margin-top:16px">
     <div class="cardhead"><h3>Comparação entre municípios</h3><span class="subtle">soma de áreas; não é média de percentuais</span></div>
     <div class="tablewrap"><table id="t-mun"></table></div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <div class="cardhead"><h3>Vigor por município — composição de 100% da pastagem</h3>
+      <span class="subtle" id="mun100-ano"></span></div>
+    <div id="mun100" style="min-height:430px"></div>
+    <div class="footnote">Cada barra representa 100% da pastagem com vigor válido do município no ano de
+      referência, dividida entre baixo, médio e alto vigor (cores MapBiomas). Ordenado pela área de pasto.</div>
   </section>
 
   <section class="card" style="margin-top:16px">
@@ -529,6 +539,39 @@ function renderBoxMun(){
 
 function renderScatter(){ /* removido a pedido */ }
 
+function renderMun100(){
+  if (!AGG || !AGG.municipios) return;
+  const ref = String(state.ref);
+  let rows = Object.entries(AGG.municipios).map(([m, d]) => {
+    const s = d.serie?.[ref];
+    if (!s) return null;
+    const b = s.baixo_ha || 0, md = s.medio_ha || 0, a = s.alto_ha || 0, t = b + md + a;
+    if (!t) return null;
+    return { m, b: 100*b/t, md: 100*md/t, a: 100*a/t, ha: t };
+  }).filter(Boolean).sort((x, y) => y.ha - x.ha).slice(0, 15).reverse();
+  if (!rows.length) return;
+  if (state.mun) rows = rows.map(r => ({ ...r, destaque: r.m.toLowerCase() === state.mun.toLowerCase() }));
+  document.getElementById('mun100-ano').textContent = `ano ${state.ref} · top 15 por área de pasto`;
+  Plotly.newPlot('mun100', [
+    {type:'bar', orientation:'h', name:'Baixo', y:rows.map(r=>r.m), x:rows.map(r=>r.b),
+     marker:{color:'#fa6970'}, text:rows.map(r=>r.b>=8?fmt1(r.b)+'%':''), textposition:'inside',
+     insidetextanchor:'middle', hovertemplate:'%{y} — baixo<br>%{x:.1f}%<extra></extra>'},
+    {type:'bar', orientation:'h', name:'Médio', y:rows.map(r=>r.m), x:rows.map(r=>r.md),
+     marker:{color:'#f7b47e'}, text:rows.map(r=>r.md>=8?fmt1(r.md)+'%':''), textposition:'inside',
+     hovertemplate:'%{y} — médio<br>%{x:.1f}%<extra></extra>'},
+    {type:'bar', orientation:'h', name:'Alto', y:rows.map(r=>r.m), x:rows.map(r=>r.a),
+     marker:{color:'#44b160'}, text:rows.map(r=>r.a>=8?fmt1(r.a)+'%':''), textposition:'inside',
+     hovertemplate:'%{y} — alto<br>%{x:.1f}%<extra></extra>'}
+  ], {barmode:'stack', margin:{l:140, r:20, t:10, b:36}, height:430,
+      paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+      font:{family:'Segoe UI, system-ui', size:11, color:'#172e29'},
+      xaxis:{title:'% da pastagem com vigor válido', range:[0,100], gridcolor:'#e7efe9'},
+      yaxis:{automargin:true},
+      legend:{orientation:'h', y:-0.18},
+      hoverlabel:{bgcolor:'#fff'}},
+     {displayModeBar:false, responsive:true});
+}
+
 function renderRanking(){
   if (!AGG && !AGU) return;
   const metric = document.getElementById('rank-metric').value;
@@ -638,7 +681,7 @@ function recorte(){
 function renderAll(){
   kpis(); chartComposicao(); chartEvolucao(); chartClasses(); chartSaldo();
   chartVigorBar(); chartVigorLine(); chartConversao(); chartConvVigor(); chartPersistencia();
-  renderBoxMun(); renderScatter(); renderRanking();
+  renderBoxMun(); renderScatter(); renderMun100(); renderRanking();
   tabelaMunicipios(); recorte();
 }
 
@@ -725,20 +768,22 @@ function renderAll(){
     });
     $('tr-matriz').innerHTML = html + '</tbody></table>';
 
-    const links = rows.filter(r => r.de !== r.para && r.ha >= 100);
+    const links = rows.filter(r => r.de !== r.para && r.ha > 0)
+                      .sort((a, b) => b.ha - a.ha).slice(0, 15);
     const nodes = gs.filter(g => links.some(l=>l.de===g||l.para===g));
     const idx = g => nodes.indexOf(g);
     const colors = {pastagem:'#edde8e', soja:'#f2a600', outras_culturas:'#d5a6bd', silvicultura:'#7a5900',
       mosaico:'#ffefc3', vegetacao_nativa:'#1f8d49', demais:'#d6271e', nao_obs:'#c9cfc9'};
     Plotly.newPlot('tr-sankey', [{
-      type:'sankey', orientation:'h',
-      node:{label:nodes.map(n=>GRP_NOMES[n]), color:nodes.map(n=>colors[n]), pad:14, thickness:16,
+      type:'sankey', orientation:'h', arrangement:'snap',
+      node:{label:nodes.map(n=>GRP_NOMES[n]), color:nodes.map(n=>colors[n]), pad:18, thickness:18,
             line:{color:'#ffffff', width:1}},
       link:{source:links.map(l=>idx(l.de)), target:links.map(l=>idx(l.para)),
             value:links.map(l=>l.ha),
             label:links.map(l=>fmt(l.ha)+' ha'),
             color:links.map(l=>'rgba(23,73,62,0.22)')}
-    }], {margin:{l:10,r:10,t:10,b:10}, font:{family:'Segoe UI, system-ui', size:12, color:'#172e29'},
+    }], {margin:{l:40,r:40,t:20,b:20}, height:500,
+         font:{family:'Segoe UI, system-ui', size:13, color:'#172e29'},
          paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)'},
         {displayModeBar:false, responsive:true});
   }
