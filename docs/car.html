@@ -323,11 +323,16 @@ async function renderCarMaps(car, ex){
   vSel.innerHTML = ''; (man.vigor || []).forEach(y => vSel.add(new Option(y, y)));
   if (man.uso?.length) uSel.value = man.uso[man.uso.length-1];
   if (man.vigor?.length) vSel.value = man.vigor[man.vigor.length-1];
-  uSel.onchange = () => drawCarCrop('car-uso-mapa', 'uso', +uSel.value, {b24: ex?.ub, b8: ex?.ub8}, car);
-  vSel.onchange = () => drawCarCrop('car-vig-mapa', 'vigor', +vSel.value, {b8: ex?.vb}, car);
-  if (ex && (ex.ub || ex.ub8)) drawCarCrop('car-uso-mapa', 'uso', +uSel.value, {b24: ex.ub, b8: ex.ub8}, car);
+  const ufine = new Set(man.uso_fine || []);
+  const vfine = new Set(man.vigor_fine || []);
+  const usoPre = (y) => ufine.has(+y) ? 'uso_fine' : 'uso';
+  const vigPre = (y) => vfine.has(+y) ? 'vigor_fine' : 'vigor';
+
+  uSel.onchange = () => drawCarCrop('car-uso-mapa', usoPre(uSel.value), +uSel.value, {b6: ex?.ub6, b8: ex?.ub8, b24: ex?.ub}, car);
+  vSel.onchange = () => drawCarCrop('car-vig-mapa', vigPre(vSel.value), +vSel.value, {b6: ex?.vb6, b8: ex?.vb}, car);
+  if (ex && (ex.ub || ex.ub8 || ex.ub6)) drawCarCrop('car-uso-mapa', usoPre(uSel.value), +uSel.value, {b6: ex.ub6, b8: ex.ub8, b24: ex.ub}, car);
   else placeholderMapa('car-uso-mapa');
-  if (ex && ex.vb) drawCarCrop('car-vig-mapa', 'vigor', +vSel.value, {b8: ex.vb}, car);
+  if (ex && (ex.vb || ex.vb6)) drawCarCrop('car-vig-mapa', vigPre(vSel.value), +vSel.value, {b6: ex.vb6, b8: ex.vb}, car);
   else placeholderMapa('car-vig-mapa');
 }
 
@@ -344,9 +349,9 @@ function drawCarCrop(canvasId, prefix, year, boxes, car){
   ctx.fillStyle = '#f9f9f9'; ctx.fillRect(0, 0, cv.width, cv.height);
   const url = `img/mapas/${prefix}_${year}.png`;
   const draw = (img) => {
-    const wide = img.naturalWidth > 1500;
-    let bb = wide ? boxes.b8 : boxes.b24;
-    if (!bb) bb = boxes.b24 || boxes.b8;
+    const wide = img.naturalWidth;
+    let bb = wide > 3000 ? boxes.b6 : (wide > 1500 ? boxes.b8 : boxes.b24);
+    if (!bb) bb = boxes.b24 || boxes.b8 || boxes.b6;
     if (!bb || bb.length < 4){ placeholderMapa(canvasId); return; }
     const x0 = bb[0], y0 = bb[1], x1 = bb[2], y1 = bb[3];
     const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
@@ -481,7 +486,7 @@ $('dl-csv').addEventListener('click', ()=>{
 (async () => {
   const param = new URLSearchParams(location.search).get('car');
   if (param) { $('q').value = param.toUpperCase(); await buscar(); return; }
-  const PADRAO = 'MT-5103007-50CE9507C2634EA8BE90CE10704A2A10'; // Chapada dos Guimarães (~15 mil ha, 100% dentro)
+  const PADRAO = 'MT-5105903-B46913288A93473EAF7CA04F59BA6FDA'; // Nobres (MT), ~49 mil ha, 100% dentro
   try {
     const ix = await loadIndex();
     const cod = ix.mapa[PADRAO] ? PADRAO : Object.keys(ix.mapa)[0];

@@ -99,7 +99,9 @@ for cod, lp in pers.items():
 for cod, b in bounds.items():
     put(cod, 'ub', px_bbox(b, 24, 986, 1256))
     put(cod, 'ub8', px_bbox(b, 8, 2959, 3768))
+    put(cod, 'ub6', px_bbox(b, 6, 3944, 5024))
     put(cod, 'vb', px_bbox(b, 8, 2959, 3768))
+    put(cod, 'vb6', px_bbox(b, 6, 3944, 5024))
 
 print('CARs com extras:', len(extras))
 
