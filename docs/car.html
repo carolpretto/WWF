@@ -355,10 +355,28 @@ $('dl-csv').addEventListener('click', ()=>{
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='serie_'+car.cod+'.csv'; a.click();
 });
 
-// deep link ?car=...
+// deep link ?car=... ou um imóvel de exemplo aberto por padrão
 (async () => {
   const param = new URLSearchParams(location.search).get('car');
-  if (param) { $('q').value = param.toUpperCase(); await buscar(); }
+  if (param) { $('q').value = param.toUpperCase(); await buscar(); return; }
+  try {
+    const sh = await fetch('data/cars/caceres.json').then(r => { if (!r.ok) throw 0; return r.json(); });
+    const comDados = sh.cars.filter(c => c.area_ha > 0);
+    comDados.sort((a, b) => b.area_ha - a.area_ha);
+    const cod = comDados.length ? comDados[0].cod : null;
+    if (cod) {
+      $('q').value = cod;
+      await buscar();
+      $('msg').textContent = 'Exibindo um imóvel de exemplo (o maior de Cáceres). Digite outro código para consultar um CAR específico.';
+    }
+  } catch (e) {
+    try {
+      const ix = await loadIndex();
+      const cod = Object.keys(ix.mapa)[0];
+      $('q').value = cod;
+      await buscar();
+    } catch (e2) {}
+  }
 })();
 </script>
 </body>
