@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metodologia e limitações | Cabeceiras do Pantanal</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div class="mark" aria-hidden="true">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#cfe0d2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 20c3-6 4-9 9-15 5 6 6 9 9 15"/><path d="M7 20c2-4 3-5 5-8 2 3 3 4 5 8"/>
+    </svg>
+  </div>
+  <div>
+    <h1>Cabeceiras do Pantanal</h1>
+    <p>Monitoramento territorial da cobertura, uso da terra e vigor das pastagens</p>
+  </div>
+  <span class="tag">OBSERVATÓRIO TERRITORIAL</span>
+</header>
+<nav>
+  <a href="index.html" style="text-decoration:none">Início</a>
+  <a href="analise-geral.html" style="text-decoration:none">Análise geral</a>
+  <a href="car.html" style="text-decoration:none">Consulta por CAR</a>
+  <a href="downloads.html" style="text-decoration:none">Downloads</a>
+  <a href="metodologia.html" class="active" style="text-decoration:none">Metodologia</a>
+</nav>
+<main>
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Transparência</div>
+      <h2>Metodologia e fontes</h2>
+      <p>Critérios para interpretação e documentação dos dados desta plataforma.</p>
+    </div>
+  </div>
+
+  <section class="card method">
+    <h3>Dados utilizados</h3>
+    <table>
+      <tbody>
+        <tr><td><strong>Uso e cobertura</strong></td><td>MapBiomas Brasil, Coleção 11, mapas anuais de 30 m (1985–2025). Classes: pastagem (15); vegetação nativa (1, 3–7, 10–12, 49, 50, 77, 84); agricultura (20, 35, 39–41, 46–48, 62); silvicultura (9); mosaico de usos (21); demais (23–26, 29–33, 75, 91).</td></tr>
+        <tr><td><strong>Vigor</strong></td><td>MapBiomas — Condição de Vigor da Pastagem, classes baixo/médio/alto, anual 2000–2025. Série mensal de EVI/MODIS MOD13Q1 (resolução nominal 250 m) distribuída na grade de 30 m.</td></tr>
+        <tr><td><strong>Imóveis</strong></td><td>SICAR (car.gov.br), download de 30/11/2026. Somente imóveis com status AT (ativo).</td></tr>
+        <tr><td><strong>Biomas</strong></td><td>IBGE, malha 1:250.000 (2019).</td></tr>
+        <tr><td><strong>Áreas</strong></td><td>Projeção SIRGAS 2000 / Albers (EPSG:5880), grade de 30 m; hectares.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card method" style="margin-top:16px">
+    <h3>Limitações do vigor e uso responsável</h3>
+    <p><strong>O que o vigor representa.</strong> A Condição de Vigor classifica as pastagens em baixo,
+      médio e alto vigor vegetativo — indicador indireto da condição da vegetação, derivado de séries
+      temporais de índices espectrais. Não mede diretamente degradação, fertilidade do solo, composição
+      botânica, produção de forragem ou capacidade de suporte animal.</p>
+    <p><strong>Degradação biológica.</strong> Associada à perda da capacidade produtiva do solo e à
+      redução da cobertura vegetal; o vigor apresenta maior correspondência com esses sinais.</p>
+    <p><strong>Degradação agronômica.</strong> Redução de forrageiras e aumento de plantas daninhas podem
+      manter ou elevar o sinal espectral: pastagens agronomicamente degradadas podem aparecer com médio
+      ou alto vigor. Os dois tipos podem coexistir.</p>
+    <p><strong>Outros fatores.</strong> Precipitação, seca, alagamento, sazonalidade, espécies e manejo
+      influenciam a resposta espectral. A grade de saída (30 m) não equivale à resolução do sinal (250 m);
+      áreas pequenas e pixels mistos exigem cautela.</p>
+    <h4>Regras de interpretação</h4>
+    <ul>
+      <li>Não converter baixo/médio/alto vigor em classes de degradação.</li>
+      <li>Não interpretar alto vigor como ausência de degradação nem baixo vigor como confirmação.</li>
+      <li>Não interpretar aumento de vigor como recuperação comprovada nem redução como degradação comprovada.</li>
+      <li>Não usar vigor isoladamente para estimar área degradada, produtividade, lotação ou regularidade ambiental.</li>
+      <li>Usar mapas e séries para caracterizar condições vegetativas e priorizar verificações de campo.</li>
+    </ul>
+  </section>
+
+  <section class="card method" style="margin-top:16px">
+    <h3>Incertezas no cálculo das áreas</h3>
+    <p>O limite do CAR é vetorial; os mapas temáticos são células de 30 m. Um pixel pode cruzar a borda
+      e ser incluído pelo centro, por qualquer interseção ou ponderado pela fração coberta, conforme o
+      algoritmo. Isso pode produzir diferenças entre a soma das áreas mapeadas e a área geométrica do recorte.</p>
+    <p>Projeção, tamanho real do pixel, alinhamento da grade, máscaras sem dados e arredondamento também
+      afetam os valores. Imóveis pequenos ou irregulares são mais sensíveis; sobreposições de CARs podem
+      causar dupla contagem quando agregadas sem união espacial.</p>
+    <ul>
+      <li>Distinguimos área cadastral declarada, área geométrica e área raster mapeada; não comparamos extensões diferentes como iguais.</li>
+      <li>Não ajustamos totais para forçar igualdade com a área vetorial.</li>
+      <li>A diferença de totais anuais indica apenas saldo líquido — ganhos e perdas espaciais são calculados por cruzamento pixel a pixel.</li>
+    </ul>
+  </section>
+
+  <section class="card method" style="margin-top:16px">
+    <h3>Escopo e atualização</h3>
+    <ul>
+      <li>As cabeceiras do Pantanal são tratadas como uma única área de estudo; municípios e biomas são recortes.</li>
+      <li>2026 não integra a Coleção 11; a série disponível termina em 2025.</li>
+      <li>Produtos por CAR cobrem os imóveis ativos com série estatística (54.276 de 69.713).</li>
+      <li>O CAR não constitui prova de propriedade ou regularidade ambiental.</li>
+    </ul>
+  </section>
+
+  <section class="card method" style="margin-top:16px">
+    <h3>Referências técnicas</h3>
+    <ul class="refs">
+      <li><a href="https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/pastagem/condicao-de-vigor/">MapBiomas Brasil — Condição de vigor da pastagem, Coleção 11</a></li>
+      <li><a href="https://brasil.mapbiomas.org/wp-content/uploads/sites/4/2025/12/2025_-Factsheet_Pastagem_09.11-1.pdf#page=7">MapBiomas Brasil — Factsheet da condição de vigor (2025)</a></li>
+      <li><a href="https://www.infoteca.cnptia.embrapa.br/handle/doc/1164829?locale=pt_BR">Dias-Filho (2024) — Degradação de pastagens: função das plantas daninhas (Embrapa)</a></li>
+      <li><a href="https://doi.org/10.5067/MODIS/MOD13Q1.061">NASA — MODIS/Terra Vegetation Indices 16-Day L3 Global 250m (MOD13Q1)</a></li>
+      <li><a href="https://gdal.org/en/stable/programs/gdal_raster_zonal_stats.html">GDAL — Raster zonal statistics (inclusão e ponderação de pixels)</a></li>
+      <li><a href="https://doc.esri.com/en/arcgis-pro/latest/tool-reference/spatial-analyst/how-zonal-statistics-works.html">Esri — How zonal statistics tools work</a></li>
+      <li><a href="https://developers.google.com/earth-engine/guides/reducers_reduce_region?hl=pt-BR">Google Earth Engine — Statistics of an image region</a></li>
+    </ul>
+  </section>
+
+  <div class="actions" style="margin-top:16px">
+    <a class="btn" href="downloads.html" style="text-decoration:none">Central de downloads</a>
+    <a class="btn" href="index.html" style="text-decoration:none">Voltar ao início</a>
+  </div>
+</main>
+</body>
+</html>

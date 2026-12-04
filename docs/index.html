@@ -3,656 +3,121 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pastagens nas Cabeceiras do Pantanal</title>
-<meta name="description" content="Análise da dinâmica das pastagens nas regiões de cabeceiras do Pantanal (MT/MS) com base na Coleção 11 do MapBiomas.">
-<style>
-  :root {
-    color-scheme: light;
-    --page:#f9f9f9; --surface-1:#ffffff; --text-primary:#191919; --text-secondary:#666666;
-    --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,.10);
-    --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --series-4:#f2a600;
-    --series-5:#ee7fac; --series-6:#008a17;
-    --ord-1:#84b9f3; --ord-2:#338ced; --ord-3:#1b64be;
-    --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d;
-    --maxw:1120px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:where(:not([data-theme="light"])) {
-      color-scheme: dark;
-      --page:#0b0b0b; --surface-1:#191919; --text-primary:#efefef; --text-secondary:#9c9c9c;
-      --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10);
-      --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --series-4:#d28e05;
-      --series-5:#e24d8b; --series-6:#0aac23;
-      --ord-1:#1757ac; --ord-2:#338ced; --ord-3:#6aabf1;
-    }
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--page);color:var(--text-primary);
-       font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
-  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 16px}
-  header.hero{padding:46px 0 20px}
-  .eyebrow{color:var(--text-secondary);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
-  h1{font-size:clamp(26px,4vw,42px);line-height:1.12;margin:8px 0 12px;font-weight:680}
-  .lede{color:var(--text-secondary);font-size:17px;max-width:76ch;margin:0}
-  .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-  .badge{font-size:12.5px;color:var(--text-secondary);border:1px solid var(--border);
-         padding:4px 10px;border-radius:999px;background:var(--surface-1)}
-  .tabs{display:flex;gap:8px;margin:26px 0 0;border-bottom:1px solid var(--border);padding-bottom:10px}
-  .tabbtn{font:inherit;font-size:14.5px;padding:9px 16px;border-radius:10px;cursor:pointer;
-          border:1px solid var(--border);background:var(--surface-1);color:var(--text-secondary)}
-  .tabbtn.active{background:var(--series-1);border-color:var(--series-1);color:#fff;font-weight:600}
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:26px 0 6px}
-  .kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
-  .kpi .v{font-size:30px;font-weight:680;letter-spacing:-.01em}
-  .kpi .l{color:var(--text-secondary);font-size:13px;margin-top:2px}
-  section{margin:46px 0}
-  .sec-head{margin-bottom:16px}
-  h2{font-size:23px;margin:0 0 4px;font-weight:680}
-  .sub{color:var(--text-secondary);font-size:14.5px;margin:0;max-width:82ch}
-  .card{background:var(--surface-1);border:1px solid var(--border);border-radius:16px;padding:18px 18px 12px;
-        box-shadow:0 1px 2px rgba(0,0,0,.03)}
-  .chart{position:relative;height:330px}
-  .chart.tall{height:400px}
-  figcaption{color:var(--text-secondary);font-size:12.5px;margin-top:8px}
-  .filters{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 14px}
-  .filters label{font-size:12.5px;color:var(--text-secondary);display:block;margin-bottom:2px}
-  select,input[type=text]{font:inherit;font-size:14px;padding:7px 11px;border-radius:9px;
-       border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
-  select{max-width:280px}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-  @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
-  th{color:var(--text-secondary);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
-  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-  .hm-wrap{overflow-x:auto}
-  .hm td{padding:4px 6px;font-size:11.5px;border:none;color:var(--text-secondary)}
-  .hm td.cell{border-radius:3px;color:transparent;min-width:26px;height:18px}
-  .hm-legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);margin-top:8px;flex-wrap:wrap}
-  .hm-legend .bar{height:10px;width:180px;border-radius:4px;
-     background:linear-gradient(90deg,#cce3fd,#9dc8f7,#6aabf1,#338ced,#2370cd,#1757ac,#0e3d7e)}
-  img.map{width:100%;height:auto;border-radius:12px;display:block;border:1px solid var(--border)}
-  .shot{background:var(--surface-1);border:1px solid var(--border);border-radius:16px;padding:14px}
-  .shot img{width:100%;height:auto;border-radius:10px;display:block}
-  .shot .cap{font-size:12.5px;color:var(--text-secondary);margin-top:8px}
-  .swatches{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--text-secondary);margin-top:6px}
-  .swatches span{display:inline-flex;align-items:center;gap:6px}
-  .swatches i{width:12px;height:12px;border-radius:3px;display:inline-block}
-  input[type=range]{accent-color:var(--series-1);width:100%}
-  .status{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:18px 0 0}
-  .status .item{display:flex;gap:8px;align-items:flex-start;background:var(--surface-1);
-                border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:13.5px}
-  .status .dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:0 0 9px}
-  .status .ok{background:var(--good)} .status .wait{background:var(--warning)}
-  .status .txt{color:var(--text-secondary)} .status .txt b{color:var(--text-primary);font-weight:600}
-  .bio-bar{height:10px;border-radius:5px;background:var(--series-1)}
-  .bio-row{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;padding:6px 0;font-size:13.5px}
-  .bio-row .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-secondary)}
-  .methods p{color:var(--text-secondary);font-size:14.5px;max-width:85ch}
-  footer{padding:44px 0 64px;color:var(--text-secondary);font-size:13px}
-  a{color:var(--series-1)}
-  .dl{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-  .btn{display:inline-block;font-size:13.5px;text-decoration:none;color:var(--text-primary);cursor:pointer;
-       border:1px solid var(--border);border-radius:9px;padding:8px 13px;background:var(--surface-1)}
-  .btn:hover{border-color:var(--axis)}
-  #car-panel{display:none}
-  .car-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
-  .car-code{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--text-secondary);word-break:break-all}
-  .car-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
-  @media(max-width:900px){.car-grid{grid-template-columns:1fr}}
-  canvas#car-map{width:100%;max-width:440px;height:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface-1)}
-  .pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--border);color:var(--text-secondary)}
-  .note{background:var(--surface-1);border:1px solid var(--border);border-left:3px solid var(--serious);
-        border-radius:10px;padding:12px 14px;font-size:14px;color:var(--text-secondary)}
-</style>
+<title>Cabeceiras do Pantanal | Monitoramento territorial</title>
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div class="wrap">
-  <div class="tabs">
-    <button class="tabbtn active" data-tab="geral">Visão geral da paisagem</button>
-    <button class="tabbtn" data-tab="car">Análise por CAR</button>
+<header>
+  <div class="mark" aria-hidden="true">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#cfe0d2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 20c3-6 4-9 9-15 5 6 6 9 9 15"/><path d="M7 20c2-4 3-5 5-8 2 3 3 4 5 8"/>
+    </svg>
+  </div>
+  <div>
+    <h1>Cabeceiras do Pantanal</h1>
+    <p>Monitoramento territorial da cobertura, uso da terra e vigor das pastagens</p>
+  </div>
+  <span class="tag">OBSERVATÓRIO TERRITORIAL</span>
+</header>
+<nav>
+  <a href="index.html" class="active" style="text-decoration:none">Início</a>
+  <a href="analise-geral.html" style="text-decoration:none">Análise geral</a>
+  <a href="car.html" style="text-decoration:none">Consulta por CAR</a>
+  <a href="downloads.html" style="text-decoration:none">Downloads</a>
+  <a href="metodologia.html" style="text-decoration:none">Metodologia</a>
+</nav>
+<main>
+  <div class="notice" role="note">
+    <span aria-hidden="true">⚠</span>
+    <span><strong>Limitações:</strong> o vigor vegetativo não é um diagnóstico de degradação — ele se relaciona sobretudo a sinais de degradação biológica (exposição do solo), e plantas daninhas podem manter o vigor alto. Áreas calculadas em raster podem diferir da área vetorial do CAR. <a href="metodologia.html">Ver metodologia e limitações</a>.</span>
   </div>
 
-  <!-- ================= ABA 1 ================= -->
-  <div id="tab-geral">
-    <header class="hero">
-      <div class="eyebrow">WWF-Brasil · SC 006284 · LAPIG-UFG</div>
-      <h1>Pastagens nas Cabeceiras do Pantanal</h1>
-      <p class="lede">Extensão, vigor e conversão das pastagens na porção alta da Bacia do
-        Alto Paraguai (MT/MS) — Coleção 11 do MapBiomas (30 m), na paisagem, por município,
-        por bioma e por imóvel rural ativo do CAR.</p>
-      <div class="badges">
-        <span class="badge">MapBiomas Col. 11</span>
-        <span class="badge">30 m</span>
-        <span class="badge" id="badge-anos">Uso: 1985–2025</span>
-        <span class="badge">Vigor: 2000–2025</span>
-        <span class="badge">SICAR · 30/11/2026</span>
-        <span class="badge">Somente CARs ativos</span>
+  <section class="home" aria-label="Página inicial">
+    <div class="homehero">
+      <div class="homeintro">
+        <div class="eyebrow">Monitoramento territorial</div>
+        <h2>Monitoramento das<br>cabeceiras do Pantanal</h2>
+        <p>Explore a dinâmica da cobertura e uso da terra e do vigor das pastagens nas cabeceiras do
+          Pantanal. Consulte informações históricas da região e dos imóveis rurais cadastrados,
+          visualize mudanças espaciais e temporais e acesse os dados para download.</p>
       </div>
-      <div class="status" id="status-strip"></div>
-    </header>
+      <div class="homeart" aria-hidden="true">
+        <img src="img/mapa_cars.png" alt="Área de estudo: imóveis rurais do CAR nas cabeceiras do Pantanal" style="width:100%;height:100%;object-fit:cover;border-radius:10px">
+      </div>
+    </div>
 
-    <div class="kpis" id="kpis"></div>
+    <div class="homechoice">
+      <h3>O que você deseja analisar?</h3>
+      <p>Escolha um dos dois caminhos para acessar os dados.</p>
+    </div>
 
-    <section id="explorar">
-      <div class="sec-head">
-        <h2>Explore por ano, classe e município</h2>
-        <p class="sub">Escolha um ano e uma classe de uso — ou um município — para ver os números correspondentes.</p>
-      </div>
-      <div class="filters">
-        <div><label for="f-ano">Ano</label><select id="f-ano"></select></div>
-        <div><label for="f-classe">Classe</label><select id="f-classe"></select></div>
-        <div><label for="f-mun">Município (CARs ativos)</label><select id="f-mun"><option value="">Todos</option></select></div>
-      </div>
-      <div class="grid2">
-        <div class="card"><div class="chart" id="c-classe"></div><figcaption id="cap-classe"></figcaption></div>
-        <div class="card"><div class="chart" id="c-mun"></div><figcaption id="cap-mun"></figcaption></div>
-      </div>
-    </section>
-
-    <section id="mapas" style="display:none">
-      <div class="sec-head">
-        <h2>Mapas anuais — acompanhe a mudança</h2>
-        <p class="sub">Arraste o seletor de ano para ver a paisagem naquele momento (resolução de
-          visualização ~700 m/px). Uso e cobertura pela legenda do MapBiomas; vigor em três classes.</p>
-      </div>
-      <div class="grid2">
-        <div class="card">
-          <div class="filters" style="align-items:flex-end">
-            <div style="flex:1"><label for="map-uso-ano">Uso e cobertura — ano</label>
-              <input type="range" id="map-uso-ano" min="0" max="0"></div>
-            <span class="pill" id="map-uso-label"></span>
-          </div>
-          <img class="map" id="map-uso-img" alt="Mapa de uso e cobertura por ano">
-          <div class="swatches" id="legenda-uso"></div>
+    <div class="homegrid">
+      <article class="homecard">
+        <div class="homeicon">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18M7 15v-4m5 4V7m5 8V4"/><path d="M6 18h13"/>
+          </svg>
         </div>
-        <div class="card">
-          <div class="filters" style="align-items:flex-end">
-            <div style="flex:1"><label for="map-vig-ano">Vigor da pastagem — ano</label>
-              <input type="range" id="map-vig-ano" min="0" max="0"></div>
-            <span class="pill" id="map-vig-label"></span>
-          </div>
-          <img class="map" id="map-vig-img" alt="Mapa de vigor da pastagem por ano">
-          <div class="swatches" id="legenda-vigor"></div>
+        <h3>Análise geral</h3>
+        <p>Visão integrada das cabeceiras do Pantanal como uma única área de estudo, com possibilidade
+          de recortes por município e bioma.</p>
+        <ul>
+          <li>Indicadores e séries históricas</li>
+          <li>Mapas de uso da terra e vigor</li>
+          <li>Transições e comparações territoriais</li>
+        </ul>
+        <a class="btn primary" href="analise-geral.html" style="text-decoration:none">Acessar análise geral →</a>
+      </article>
+      <article class="homecard">
+        <div class="homeicon">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/><circle cx="15" cy="10" r="2.5" fill="#eaf2eb"/>
+          </svg>
         </div>
-      </div>
-    </section>
+        <h3>Consulta por CAR</h3>
+        <p>Selecione um imóvel rural para conhecer sua composição, mudanças ao longo do tempo e
+          relação com o contexto regional.</p>
+        <ul>
+          <li>Busca por código do CAR</li>
+          <li>Histórico de uso e vigor</li>
+          <li>Downloads dos gráficos e do mapa</li>
+        </ul>
+        <a class="btn primary" href="car.html" style="text-decoration:none">Consultar um CAR →</a>
+      </article>
+    </div>
 
-    <section id="sintese">
-      <div class="sec-head">
-        <h2>Mapas de síntese por imóvel</h2>
-        <p class="sub">Cada polígono é um CAR ativo. Onde o pasto está mais degradado e onde estão as
-          áreas de pastagem, em hectares. O mapa de vigor antes da conversão para lavoura entra em seguida.</p>
-      </div>
-      <div class="grid2">
-        <figure class="shot">
-          <img src="img/car_vigor_baixo.png" alt="Mapa: percentual da pastagem em vigor baixo por CAR">
-          <div class="cap">% da pastagem em <strong>vigor baixo</strong> por imóvel (azul mais escuro = mais pasto degradado).</div>
-        </figure>
-        <figure class="shot">
-          <img src="img/car_pasto.png" alt="Mapa: área de pastagem por CAR">
-          <div class="cap">Área de <strong>pastagem por imóvel</strong> (ha, escala limitada ao percentil 99).</div>
-        </figure>
-      </div>
-    </section>
+    <div class="kpis" id="home-kpis"></div>
 
-    <section id="biomas" style="display:none">
-      <div class="sec-head">
-        <h2>Biomas das cabeceiras</h2>
-        <p class="sub">Repartição da paisagem e dos imóveis ativos entre os biomas (malha IBGE 1:250.000).</p>
+    <div class="homefooter">
+      <span>Produtos disponíveis para download: tabelas, gráficos e mapas.</span>
+      <div>
+        <a class="btn" href="metodologia.html" style="text-decoration:none">Metodologia</a>
+        <a class="btn" href="downloads.html" style="text-decoration:none">Downloads</a>
       </div>
-      <div class="grid2">
-        <div class="card"><h3 style="font-size:15px;margin:0 0 8px">Paisagem por bioma</h3><div id="bio-paisagem"></div></div>
-        <div class="card"><h3 style="font-size:15px;margin:0 0 8px">Imóveis ativos por bioma</h3><div id="bio-cars"></div></div>
-      </div>
-    </section>
-
-    <section id="matriz">
-      <div class="sec-head">
-        <h2>Matriz classe × ano</h2>
-        <p class="sub">Hectares por classe de uso da terra em cada ano — a célula mais escura é a maior área.</p>
-      </div>
-      <div class="card"><div class="hm-wrap"><table class="hm" id="heatmap"></table></div>
-        <div class="hm-legend"><span>0</span><div class="bar"></div><span id="hm-max">máx</span><span>ha</span></div>
-      </div>
-    </section>
-
-    <section id="composicao">
-      <div class="sec-head">
-        <h2>Composição do uso da terra</h2>
-        <p class="sub">Como a paisagem se divide entre os grandes grupos, a cada ano.</p>
-      </div>
-      <div class="card"><div class="chart tall" id="c-uso"></div></div>
-    </section>
-
-    <section id="imoveis">
-      <div class="sec-head">
-        <h2>Onde estão os imóveis</h2>
-        <p class="sub">Perímetros dos imóveis rurais ativos do CAR que interseptam a paisagem; a linha escura é o limite da região.</p>
-      </div>
-      <div class="card"><img class="map" src="img/mapa_cars.png" alt="Mapa dos imóveis ativos do CAR">
-        <figcaption style="margin-top:10px">Fonte: SICAR (car.gov.br), download 30/11/2026.</figcaption></div>
-    </section>
-
-    <section id="downloads">
-      <div class="sec-head">
-        <h2>Downloads</h2>
-        <p class="sub">Arquivos agregados prontos para reutilização. As planilhas por imóvel são entregues internamente ao projeto.</p>
-      </div>
-      <div class="card">
-        <table>
-          <thead><tr><th>Arquivo</th><th>Conteúdo</th><th class="num">Formato</th></tr></thead>
-          <tbody>
-            <tr><td><a href="downloads/planilha_vigor.zip" download><strong>Planilha de vigor (por CAR)</strong></a></td>
-                <td>Todos os CARs ativos × anos (2000–2025): pastagem, vigor baixo/médio/alto e sem classificação, em ha — pesquise/filtre pelo código do CAR</td><td class="num">ZIP · CSV</td></tr>
-            <tr><td><a href="downloads/planilha_uso.zip" download><strong>Planilha de uso da terra (por CAR)</strong></a></td>
-                <td>Todos os CARs ativos × anos (1985–2025): pastagem, ganho e perda de pasto em ha — pesquise/filtre pelo código do CAR (a composição por classe entra na próxima atualização)</td><td class="num">ZIP · CSV</td></tr>
-            <tr><td><a href="data/regional_serie.json" download>Série regional completa</a></td>
-                <td>Hectares por classe e grupo, 1985–2025</td><td class="num">JSON</td></tr>
-            <tr><td><a href="data/car_amostra.json" download>Série dos CARs ativos</a></td>
-                <td>Pastagem e vigor por ano + municípios</td><td class="num">JSON</td></tr>
-            <tr><td><a href="data/biomas.json" download>Biomas</a></td>
-                <td>Paisagem e imóveis por bioma</td><td class="num">JSON</td></tr>
-            <tr><td><a href="data/kpis.json" download>Indicadores</a></td>
-                <td>Área da paisagem, nº de imóveis</td><td class="num">JSON</td></tr>
-            <tr><td><a href="img/mapa_cars.png" download>Mapa dos imóveis ativos</a></td>
-                <td>Perímetros do CAR</td><td class="num">PNG</td></tr>
-            <tr><td><a href="img/car_vigor_baixo.png" download>Mapa: vigor baixo por CAR</a></td>
-                <td>% de pasto em vigor baixo</td><td class="num">PNG</td></tr>
-            <tr><td><a href="img/car_pasto.png" download>Mapa: pasto por CAR</a></td>
-                <td>Área de pastagem por imóvel</td><td class="num">PNG</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-
-  <!-- ================= ABA 2 ================= -->
-  <div id="tab-car" style="display:none">
-    <header class="hero" style="padding-top:36px">
-      <div class="eyebrow">Análise aprofundada</div>
-      <h1 style="font-size:30px">Consultar um CAR ativo</h1>
-      <p class="lede">Digite o código completo do imóvel para ver a série de pastagem e vigor,
-        baixar os gráficos e o mapa. A leitura de transições com Sankey entra na próxima atualização.</p>
-    </header>
-    <section id="consulta">
-      <div class="filters">
-        <div style="flex:1;min-width:280px">
-          <label for="car-input">Código do CAR</label>
-          <input type="text" id="car-input" placeholder="MT-0000000-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX" style="width:100%">
-        </div>
-        <div style="align-self:flex-end"><button class="btn" id="car-buscar">Buscar</button></div>
-      </div>
-      <div class="note" id="car-msg" style="display:none"></div>
-      <div id="car-panel">
-        <div class="car-head">
-          <strong id="car-titulo">Imóvel rural</strong>
-          <span class="car-code" id="car-cod"></span>
-          <span class="pill" id="car-mun"></span>
-          <span class="pill" id="car-status"></span>
-          <span class="pill" id="car-area"></span>
-        </div>
-        <div class="kpis" id="car-kpis"></div>
-        <div class="car-grid" style="margin-top:16px">
-          <div class="card"><div class="chart" id="c-car-pasto"></div>
-            <figcaption>Pastagem no imóvel, por ano (ha).</figcaption></div>
-          <div class="card"><canvas id="car-map" width="720" height="720"></canvas>
-            <figcaption>Limite do imóvel (simplificado), com norte para cima.</figcaption></div>
-        </div>
-        <div class="card" style="margin-top:16px"><div class="chart" id="c-car-vigor"></div>
-          <figcaption>Área de pastagem por classe de vigor, por ano (ha).</figcaption></div>
-        <div class="dl">
-          <button class="btn" id="dl-pasto">Baixar gráfico pastagem (PNG)</button>
-          <button class="btn" id="dl-vigor">Baixar gráfico vigor (PNG)</button>
-          <button class="btn" id="dl-map">Baixar mapa do imóvel (PNG)</button>
-          <button class="btn" id="dl-csv">Baixar série (CSV)</button>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- ================= MÉTODOS ================= -->
-  <section id="metodos">
-    <div class="sec-head"><h2>Métodos e limitações</h2></div>
-    <div class="methods">
-      <p><strong>Uso e cobertura:</strong> MapBiomas Brasil, Coleção 11, 30 m, série anual 1985–2025.
-        Classes: pastagem (15); vegetação nativa (1, 3–7, 10–12, 49, 50, 77, 84);
-        agricultura (20, 35, 39–41, 46–48, 62); silvicultura (9); mosaico de usos (21); demais (23–26, 29–33, 75, 91).</p>
-      <p><strong>Vigor:</strong> Condição de Vigor da Pastagem (EVI/MODIS), 3 classes, 2000–2025.</p>
-      <p><strong>Imóveis:</strong> SICAR (car.gov.br), download 30/11/2026. A página considera apenas os
-        imóveis com status <strong>AT (ativo)</strong>. A consulta por CAR cobre os ativos com série estatística.</p>
-      <p><strong>Biomas:</strong> malha oficial do IBGE (1:250.000, 2019).</p>
-      <p><strong>Limitações:</strong> resolução de 30 m (imóveis pequenos têm maior incerteza);
-        2026 não integra a Coleção 11. Áreas em hectares; o mapa de vigor antes da conversão,
-        nesta versão, usa a composição de vigor do imóvel no ano anterior (a versão pixel a pixel
-        será recalculada quando a série completa de vigor estiver disponível).</p>
     </div>
   </section>
 
-  <footer>Análise desenvolvida para o WWF-Brasil no âmbito da contratação SC 006284.
-    Dados públicos: MapBiomas, SICAR e IBGE. Página gerada em dezembro de 2026.</footer>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <div class="footnote" style="margin-top:22px">
+    Fontes: MapBiomas (Coleção 11), SICAR (download 30/11/2026) e IBGE (biomas 1:250.000).
+    Atualização: dezembro de 2026. Projeto WWF-Brasil · SC 006284.
+  </div>
+</main>
 <script>
-const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const fmt = (n) => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 0});
-const fmt1 = (n) => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
-async function loadJSON(p){ const r = await fetch(p); if(!r.ok) throw new Error(p); return r.json(); }
-const baseCfg = () => ({
-  responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
-  plugins:{ legend:{labels:{color:css('--text-secondary'),boxWidth:12,boxHeight:12,usePointStyle:true}},
-    tooltip:{backgroundColor:css('--surface-1'),titleColor:css('--text-primary'),bodyColor:css('--text-primary'),
-      borderColor:css('--border'),borderWidth:1,padding:10,
-      callbacks:{label:(c)=>` ${c.dataset.label}: ${fmt(c.parsed.y)} ha`}}},
-  scales:{ x:{ticks:{color:css('--text-secondary'),maxTicksLimit:12},grid:{display:false},border:{color:css('--axis')}},
-           y:{ticks:{color:css('--text-secondary'),callback:v=>fmt(v)},grid:{color:css('--grid')},border:{display:false}}}
-});
-
-// ---- abas ----
-document.querySelectorAll('.tabbtn').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.tabbtn').forEach(x => x.classList.toggle('active', x === b));
-  document.getElementById('tab-geral').style.display = b.dataset.tab === 'geral' ? 'block' : 'none';
-  document.getElementById('tab-car').style.display = b.dataset.tab === 'car' ? 'block' : 'none';
-  window.scrollTo({top: 0, behavior: 'smooth'});
-}));
-
 (async () => {
-  const [reg, am, kp] = await Promise.all([
-    loadJSON('data/regional_serie.json'), loadJSON('data/car_amostra.json'), loadJSON('data/kpis.json')
-  ]);
-  const anosReg = Object.keys(reg.anos).map(Number).sort((a,b)=>a-b);
-  const anosV = Object.keys(am.anos).map(Number).sort((a,b)=>a-b);
-  const ult = anosReg[anosReg.length-1];
-  document.getElementById('badge-anos').textContent = `Uso: ${anosReg[0]}–${ult}`;
-
-  document.getElementById('kpis').innerHTML = [
-    ['hectares na paisagem', fmt(kp.regiao_ha)],
-    ['imóveis ativos (CAR) na paisagem', fmt(kp.n_cars)],
-    [`ha de pastagem na paisagem (${ult})`, fmt(reg.anos[ult].grupos.pastagem)],
-    ['imóveis ativos com série de vigor', fmt(am.n_cars)]
-  ].map(([l,v])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
-
-  const fAno = document.getElementById('f-ano'), fCls = document.getElementById('f-classe'), fMun = document.getElementById('f-mun');
-  anosReg.forEach(y => fAno.add(new Option(y, y)));
-  fAno.value = 2020;
-  const nomes = reg.classes_nomes;
-  Object.keys(nomes).forEach(c => fCls.add(new Option(nomes[c], c)));
-  fCls.value = '15';
-  am.municipios.forEach(m => fMun.add(new Option(m.nome, m.nome)));
-
-  let chCls = null, chMun = null, chUso = null;
-
-  function renderClasse(){
-    const cls = fCls.value, ano = fAno.value;
-    const serie = anosReg.map(y => reg.anos[y].classes[cls]);
-    if (chCls) chCls.destroy();
-    chCls = new Chart(document.getElementById('c-classe'), {
-      type:'line',
-      data:{ labels:anosReg, datasets:[{label:nomes[cls], data:serie,
-        borderColor:css('--series-1'), backgroundColor:'transparent', borderWidth:2,
-        pointRadius:anosReg.map(y=> String(y)===ano ? 4 : 0),
-        pointBackgroundColor:css('--series-1'), tension:.2})]},
-      options:{...baseCfg(), plugins:{...baseCfg().plugins, legend:{display:false}}}
-    });
-    document.getElementById('cap-classe').textContent =
-      `${nomes[cls]} em ${ano}: ${fmt(reg.anos[ano].classes[cls])} ha.`;
-  }
-
-  function renderMun(){
-    const mun = fMun.value;
-    if (chMun) chMun.destroy();
-    const src = mun ? (am.municipios.find(x=>x.nome===mun)?.serie) : am.anos;
-    if (!src) return;
-    chMun = new Chart(document.getElementById('c-mun'), {
-      type:'line',
-      data:{ labels:anosV, datasets:[
-        {label:'Baixo', data:anosV.map(y=>src[y].baixo_ha), borderColor:css('--ord-1'), borderWidth:2, pointRadius:0, tension:.2},
-        {label:'Médio', data:anosV.map(y=>src[y].medio_ha), borderColor:css('--ord-2'), borderWidth:2, pointRadius:0, tension:.2},
-        {label:'Alto', data:anosV.map(y=>src[y].alto_ha), borderColor:css('--ord-3'), borderWidth:2, pointRadius:0, tension:.2}]},
-      options: baseCfg()
-    });
-    document.getElementById('cap-mun').textContent = mun
-      ? `Vigor da pastagem em ${mun} (CARs ativos).`
-      : 'Vigor da pastagem — todos os CARs ativos da amostra.';
-  }
-
-  function renderUso(){
-    if (chUso) chUso.destroy();
-    const grupos = [
-      ['pastagem','Pastagem',css('--series-1')], ['agricultura','Agricultura',css('--series-2')],
-      ['mosaico','Mosaico de usos',css('--series-3')], ['silvicultura','Silvicultura',css('--series-4')],
-      ['outros','Demais classes',css('--series-5')], ['natural','Vegetação nativa',css('--series-6')]
-    ];
-    chUso = new Chart(document.getElementById('c-uso'), {
-      type:'line',
-      data:{ labels:anosReg, datasets: grupos.map(([k,label,color])=>({
-        label, data:anosReg.map(y=>reg.anos[y].grupos[k]),
-        borderColor:color, backgroundColor:color+'cc', borderWidth:1.5,
-        pointRadius:0, fill:true, tension:.15, stack:'uso'}))},
-      options:{...baseCfg(), scales:{...baseCfg().scales,
-        y:{...baseCfg().scales.y, stacked:true}, x:{...baseCfg().scales.x, stacked:true}}}
-    });
-  }
-
-  function renderHeatmap(){
-    const rows = Object.keys(nomes).filter(c => anosReg.some(y => reg.anos[y].classes[c] > 0));
-    let max = 0;
-    rows.forEach(c => anosReg.forEach(y => { max = Math.max(max, reg.anos[y].classes[c]); }));
-    document.getElementById('hm-max').textContent = fmt(max);
-    const ramp = ['#cce3fd','#b6d5f8','#9dc8f7','#84b9f3','#6aabf1','#519ced','#338ced','#2370cd','#1757ac','#0e3d7e'];
-    const colorFor = v => ramp[Math.min(ramp.length-1, Math.floor((v/max||0) * (ramp.length-1)))];
-    let html = '<thead><tr><th>Classe</th>' + anosReg.map(y=>`<th class="num">${String(y).slice(2)}</th>`).join('') + '</tr></thead><tbody>';
-    rows.forEach(c => {
-      html += `<tr><td>${nomes[c]}</td>` + anosReg.map(y => {
-        const v = reg.anos[y].classes[c];
-        return `<td class="cell" style="background:${colorFor(v)}" title="${nomes[c]} · ${y}: ${fmt(v)} ha">.</td>`;
-      }).join('') + '</tr>';
-    });
-    document.getElementById('heatmap').innerHTML = html + '</tbody>';
-  }
-
-  fAno.addEventListener('change', renderClasse);
-  fCls.addEventListener('change', renderClasse);
-  fMun.addEventListener('change', renderMun);
-  renderClasse(); renderMun(); renderUso(); renderHeatmap();
-
-  // ---------- consulta por CAR ----------
-  let idx = null, chPasto = null, chVigor = null, carAtual = null;
-  const msg = (t) => { const m = document.getElementById('car-msg'); m.textContent = t; m.style.display = 'block'; };
-
-  async function ensureIndex(){
-    if (!idx) idx = await loadJSON('data/cars/index.json');
-    return idx;
-  }
-
-  async function buscarCar(){
-    const raw = document.getElementById('car-input').value.trim().toUpperCase();
-    const painel = document.getElementById('car-panel');
-    document.getElementById('car-msg').style.display = 'none';
-    if (!raw) { msg('Digite o código do CAR.'); return; }
-    try {
-      const ix = await ensureIndex();
-      const shard = ix.mapa[raw];
-      if (!shard) {
-        painel.style.display = 'none';
-        msg('CAR ativo não encontrado na base de consulta. A busca cobre os imóveis ativos que intersectam a paisagem e possuem série estatística. Confira o código completo (formato MT-0000000-…).');
-        return;
-      }
-      const data = await loadJSON(`data/cars/${shard}.json`);
-      const car = data.cars.find(c => c.cod === raw);
-      if (!car) { msg('CAR não encontrado nesse município.'); return; }
-      renderCar(car, data.anos);
-    } catch (e) {
-      console.error(e); msg('Erro ao carregar os dados do CAR.');
-    }
-  }
-
-  function renderCar(car, anos){
-    carAtual = {car, anos};
-    const painel = document.getElementById('car-panel');
-    painel.style.display = 'block';
-    document.getElementById('car-cod').textContent = car.cod;
-    document.getElementById('car-mun').textContent = car.municipio || '—';
-    document.getElementById('car-status').textContent = car.status || '—';
-    document.getElementById('car-area').textContent = `${fmt(car.area_ha)} ha`;
-    const i2020 = anos.indexOf(2020);
-    const pasto2020 = car.p[i2020] ?? 0;
-    const pct = car.area_ha ? (100 * pasto2020 / car.area_ha) : 0;
-    const iu = anos.length - 1;
-    const totV = (car.v1[iu] + car.v2[iu] + car.v3[iu]) || 1;
-    document.getElementById('car-kpis').innerHTML = [
-      ['área do imóvel', `${fmt(car.area_ha)} ha`],
-      ['pasto em 2020', `${fmt(pasto2020)} ha`],
-      ['% do imóvel em pasto (2020)', `${fmt1(pct)}%`],
-      [`vigor ${anos[iu]}: baixo/médio/alto`, `${Math.round(100*car.v1[iu]/totV)} / ${Math.round(100*car.v2[iu]/totV)} / ${Math.round(100*car.v3[iu]/totV)}%`]
-    ].map(([l,v])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
-
-    if (chPasto) chPasto.destroy();
-    chPasto = new Chart(document.getElementById('c-car-pasto'), {
-      type:'line',
-      data:{labels:anos, datasets:[{label:'Pastagem', data:car.p, borderColor:css('--series-1'),
-        backgroundColor:'transparent', borderWidth:2, pointRadius:0, tension:.2}]},
-      options:{...baseCfg(), plugins:{...baseCfg().plugins, legend:{display:false}}}
-    });
-    if (chVigor) chVigor.destroy();
-    chVigor = new Chart(document.getElementById('c-car-vigor'), {
-      type:'line',
-      data:{labels:anos, datasets:[
-        {label:'Baixo', data:car.v1, borderColor:css('--ord-1'), backgroundColor:css('--ord-1')+'cc', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
-        {label:'Médio', data:car.v2, borderColor:css('--ord-2'), backgroundColor:css('--ord-2')+'cc', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
-        {label:'Alto', data:car.v3, borderColor:css('--ord-3'), backgroundColor:css('--ord-3')+'cc', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15}]},
-      options:{...baseCfg(), scales:{...baseCfg().scales, y:{...baseCfg().scales.y, stacked:true}}}
-    });
-    drawCarMap(car);
-  }
-
-  function drawCarMap(car){
-    const cv = document.getElementById('car-map');
-    const ctx = cv.getContext('2d');
-    const W = cv.width, H = cv.height;
-    ctx.clearRect(0,0,W,H);
-    ctx.fillStyle = css('--surface-1'); ctx.fillRect(0,0,W,H);
-    if (!car.g || car.g.length < 3) {
-      ctx.fillStyle = css('--text-secondary'); ctx.font = '20px system-ui';
-      ctx.fillText('Geometria não disponível', 20, 40); return;
-    }
-    const xs = car.g.map(p=>p[0]), ys = car.g.map(p=>p[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const span = Math.max(x1-x0, y1-y0) || 1e-6;
-    const pad = 40, s = (Math.min(W,H) - 2*pad) / span;
-    const ox = (W - span*s)/2, oy = (H - span*s)/2;
-    ctx.beginPath();
-    car.g.forEach(([x,y], i) => {
-      const px = ox + (x - x0)*s + (span-(x1-x0))*s/2;
-      const py = oy + (span-(y1-y0))*s/2 + (y1 - y)*s;
-      i ? ctx.lineTo(px,py) : ctx.moveTo(px,py);
-    });
-    ctx.closePath();
-    ctx.fillStyle = css('--series-1') + '55';
-    ctx.strokeStyle = css('--series-1');
-    ctx.lineWidth = 3;
-    ctx.fill(); ctx.stroke();
-    const km = span * 111.32;
-    ctx.fillStyle = css('--text-secondary'); ctx.font = '18px system-ui';
-    ctx.fillText(`extensão ≈ ${fmt1(km)} km`, 20, H - 18);
-  }
-
-  document.getElementById('car-buscar').addEventListener('click', buscarCar);
-  document.getElementById('car-input').addEventListener('keydown', e => { if (e.key === 'Enter') buscarCar(); });
-
-  function baixar(src, nome){
-    const url = src.toBase64Image ? src.toBase64Image() : src.toDataURL('image/png');
-    const a = document.createElement('a'); a.href = url; a.download = nome; a.click();
-  }
-  document.getElementById('dl-pasto').addEventListener('click', () => chPasto && baixar(chPasto, 'grafico_pastagem.png'));
-  document.getElementById('dl-vigor').addEventListener('click', () => chVigor && baixar(chVigor, 'grafico_vigor.png'));
-  document.getElementById('dl-map').addEventListener('click', () => baixar(document.getElementById('car-map'), 'mapa_imovel.png'));
-  document.getElementById('dl-csv').addEventListener('click', () => {
-    if (!carAtual) return;
-    const {car, anos} = carAtual;
-    let csv = 'ano,pasto_ha,baixo_ha,medio_ha,alto_ha\n';
-    anos.forEach((y,i)=> csv += `${y},${car.p[i]},${car.v1[i]},${car.v2[i]},${car.v3[i]}\n`);
-    const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = `serie_${car.cod}.csv`; a.click();
-  });
-})();
-
-// ---------- mapas anuais ----------
-(async () => {
-  const sec = document.getElementById('mapas');
-  let man;
-  try { man = await (await fetch('img/mapas/manifest.json')).json(); } catch(e){ return; }
-  if (!man || (!man.uso?.length && !man.vigor?.length)) return;
-  sec.style.display = 'block';
-
-  const legendUso = [
-    ['#edde8e','Pastagem'], ['#1f8d49','Floresta'], ['#7dc975','Savana'],
-    ['#d6bc74','Campo'], ['#ffefc3','Mosaico'], ['#f2a600','Soja/Lavouras'],
-    ['#519799','Campo alagado'], ['#4178c5','Água'], ['#d6271e','Urbano/outros']
-  ];
-  document.getElementById('legenda-uso').innerHTML = legendUso.map(([c,l]) =>
-    `<span><i style="background:${c}"></i>${l}</span>`).join('');
-  document.getElementById('legenda-vigor').innerHTML = [
-    ['#84b9f3','Baixo'], ['#338ced','Médio'], ['#1b64be','Alto'], ['#e8e8e8','Não pastagem']
-  ].map(([c,l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('');
-
-  function wire(rangeId, imgId, labelId, years, prefix){
-    if (!years || !years.length) return;
-    const r = document.getElementById(rangeId), img = document.getElementById(imgId), lab = document.getElementById(labelId);
-    r.min = 0; r.max = years.length - 1; r.value = years.length - 1;
-    const upd = () => {
-      const y = years[+r.value];
-      img.src = `img/mapas/${prefix}_${y}.png`;
-      lab.textContent = y;
-    };
-    r.addEventListener('input', upd); upd();
-  }
-  wire('map-uso-ano', 'map-uso-img', 'map-uso-label', man.uso, 'uso');
-  wire('map-vig-ano', 'map-vig-img', 'map-vig-label', man.vigor, 'vigor');
-})();
-
-// ---------- status ----------
-(async () => {
-  const strip = document.getElementById('status-strip');
-  const items = [];
-  let reg = null, am = null, man = null;
-  try { reg = await (await fetch('data/regional_serie.json')).json(); } catch(e){}
-  try { am = await (await fetch('data/car_amostra.json')).json(); } catch(e){}
-  try { man = await (await fetch('img/mapas/manifest.json')).json(); } catch(e){}
-  if (reg) {
-    const a = Object.keys(reg.anos).map(Number).sort((x,y)=>x-y);
-    items.push(['ok','Série de uso e cobertura', `${a[0]}–${a[a.length-1]} · ${Object.keys(reg.classes_nomes).length} classes`]);
-  } else items.push(['wait','Série de uso e cobertura','em preparação']);
-  if (am) items.push(['ok','Vigor por CAR', `2000–2025 · ${fmt(am.n_cars)} CARs ativos`]);
-  else items.push(['wait','Vigor por CAR','em preparação']);
-  const nUso = man?.uso?.length || 0, nVig = man?.vigor?.length || 0;
-  items.push(nUso ? ['ok','Mapas anuais de uso', `${nUso} anos disponíveis`] : ['wait','Mapas anuais de uso','em geração']);
-  items.push(nVig ? ['ok','Mapas anuais de vigor', `${nVig} anos disponíveis`] : ['wait','Mapas anuais de vigor','em geração']);
-  items.push(['ok','Consulta por CAR ativo','digite o código e baixe gráficos e mapa']);
-  items.push(['wait','Transições com Sankey','em preparação']);
-  strip.innerHTML = items.map(([s,t,d]) =>
-    `<div class="item"><span class="dot ${s}"></span><span class="txt"><b>${t}</b><br>${d}</span></div>`).join('');
-})();
-
-// ---------- biomas ----------
-(async () => {
-  let bio;
-  try { bio = await (await fetch('data/biomas.json')).json(); } catch(e){ return; }
-  const sec = document.getElementById('biomas');
-  sec.style.display = 'block';
-  const maxP = Math.max(...bio.paisagem.map(x=>x.area_ha));
-  const maxC = Math.max(...bio.cars.map(x=>x.cars));
-  document.getElementById('bio-paisagem').innerHTML = bio.paisagem.map(x =>
-    `<div class="bio-row"><span>${x.bioma}</span>
-      <span style="display:block;height:10px"><span class="bio-bar" style="display:block;width:${Math.round(100*x.area_ha/maxP)}%"></span></span>
-      <span class="n">${fmt(x.area_ha)} ha</span></div>`).join('');
-  document.getElementById('bio-cars').innerHTML = bio.cars.map(x =>
-    `<div class="bio-row"><span>${x.bioma}</span>
-      <span style="display:block;height:10px"><span class="bio-bar" style="display:block;width:${Math.round(100*x.cars/maxC)}%"></span></span>
-      <span class="n">${fmt(x.cars)} CARs</span></div>`).join('');
+  const el = document.getElementById('home-kpis');
+  try {
+    const kp = await (await fetch('data/kpis.json')).json();
+    const reg = await (await fetch('data/regional_serie.json')).json();
+    const anos = Object.keys(reg.anos).map(Number).sort((a,b)=>a-b);
+    const ult = anos[anos.length-1];
+    const fmt = n => n.toLocaleString('pt-BR', {maximumFractionDigits: 0});
+    el.innerHTML = [
+      [fmt(kp.regiao_ha) + ' ha', 'Área de estudo'],
+      [fmt(kp.n_cars), 'CARs ativos'],
+      ['3', 'Biomas (Cerrado, Amazônia, Pantanal)'],
+      [anos[0] + '–' + ult, 'Série de uso disponível']
+    ].map(([v,l]) => `<div class="kpi"><div class="klabel">${l}</div><div class="num" style="font-size:26px;font-weight:650">${v}</div></div>`).join('');
+  } catch(e) { el.innerHTML = ''; }
 })();
 </script>
 </body>
