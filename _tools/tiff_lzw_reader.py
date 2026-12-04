@@ -62,7 +62,12 @@ class TiffWin:
         self.path = path
         with tifffile.TiffFile(path) as tf:
             p = tf.pages[0]
-            self.H, self.W, self.B = p.shape
+            sh = p.shape
+            if len(sh) == 2:
+                self.H, self.W = sh
+                self.B = 1
+            else:
+                self.H, self.W, self.B = sh
             self.tile_h = 256
             self.tile_w = 256
             self.ntiles_row = (self.H + self.tile_h - 1) // self.tile_h
