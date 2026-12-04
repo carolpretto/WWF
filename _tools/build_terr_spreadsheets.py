@@ -1,38 +1,47 @@
-"""Planilhas de estatísticas por BIOMA e por ESTADO (CARs ativos):
-  - uso: hectares por grupo, por ano (1985-2025)
-  - vigor: hectares por classe, por ano (2000-2025)
-  - ganho/perda de pastagem por ano
-Saídas: entregas/estatisticas_por_bioma.xlsx, entregas/estatisticas_por_estado.xlsx
-        e cópias em docs/downloads (zip)."""
+"""Planilhas por BIOMA e por ESTADO:
+  - uso_territorio_oficial: estatísticas OFICIAIS do MapBiomas (Col. 11) por classe/ano
+  - uso_cars_ativos: grupos de uso somando os CARs ativos
+  - vigor_cars_ativos: vigor por classe (CARs ativos) — vigor territorial entra quando o GEE concluir
+  - ganho_perda_cars_ativos
+"""
 import io, sys, os, zipfile
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 import pandas as pd
-import numpy as np
 
 ROOT = r'C:\Users\anaca\Desktop\WWF'
 TAB = os.path.join(ROOT, 'entregas', 'tabelas')
+DOCS_D = os.path.join(ROOT, 'docs', 'data')
 OUT = os.path.join(ROOT, 'entregas')
-DOCS = os.path.join(ROOT, 'docs', 'downloads')
-os.makedirs(OUT, exist_ok=True); os.makedirs(DOCS, exist_ok=True)
+DL = os.path.join(ROOT, 'docs', 'downloads')
+os.makedirs(OUT, exist_ok=True); os.makedirs(DL, exist_ok=True)
 
 GRUPOS = ['pastagem', 'soja', 'outras_culturas', 'silvicultura', 'mosaico',
           'vegetacao_nativa', 'demais', 'nao_obs']
 ANOS = list(range(1985, 2026))
 VANOS = list(range(2000, 2026))
 
-# mapa cod -> municipio, uf, bioma
-vv = pd.read_csv(os.path.join(DOCS, 'planilha_vigor.csv'), dtype={'cod_imov': str})
-meta = vv[['cod_imov', 'uf']].copy()
+oficial = pd.read_csv(os.path.join(DOCS_D, 'oficial_uso_biomas.csv'))
+
+vv = pd.read_csv(os.path.join(DL, 'planilha_vigor.csv'), dtype={'cod_imov': str})
+meta_uf = vv[['cod_imov', 'uf']].drop_duplicates('cod_imov')
 bio = pd.read_csv(os.path.join(TAB, 'car_bioma.csv'), dtype={'cod_imov': str})[['cod_imov', 'bioma']]
-meta = meta.merge(bio, on='cod_imov', how='left')
-meta['bioma'] = meta['bioma'].fillna('Sem bioma')
+bio['bioma'] = bio['bioma'].fillna('Sem bioma')
 
-# uso por CAR (wide) + metadados
 comp = pd.read_csv(os.path.join(TAB, 'composicao_uso_por_car.csv'), dtype={'cod_imov': str})
-comp = comp[['cod_imov'] + [f'{g}_{y}' for g in GRUPOS for y in ANOS if f'{g}_{y}' in comp.columns]]
-comp = comp.merge(meta, on='cod_imov', how='left')
+comp = comp.drop(columns=['uf'], errors='ignore')
+comp = comp.merge(meta_uf, on='cod_imov', how='left').merge(bio, on='cod_imov', how='left')
+vig = vv.merge(bio, on='cod_imov', how='left')
+area = pd.read_csv(os.path.join(TAB, 'area_pastagem_por_car.csv'), dtype={'cod_imov': str}).drop(columns=['uf'], errors='ignore')
+area = area.merge(meta_uf, on='cod_imov', how='left').merge(bio, on='cod_imov', how='left')
+ycols = [str(y) for y in ANOS]
 
-def agg_uso(df, by):
+def uso_ofic(df, col):
+    sub = df[[col, 'ano', 'classe_id', 'classe', 'area_ha']].copy()
+    sub = sub.rename(columns={col: 'recorte'})
+    sub['ano'] = sub['ano'].astype(int)
+    return sub.sort_values(['recorte', 'ano', 'classe_id'])
+
+def uso_cars(df, by):
     rows = []
     for key, g in df.groupby(by):
         for y in ANOS:
@@ -43,12 +52,7 @@ def agg_uso(df, by):
             rows.append(r)
     return pd.DataFrame(rows)
 
-# vigor por CAR
-vig = vv[['cod_imov'] + [f'vigor_baixo_{y}' for y in VANOS] + [f'vigor_medio_{y}' for y in VANOS]
-         + [f'vigor_alto_{y}' for y in VANOS] + [f'pasto_{y}' for y in VANOS]].copy()
-vig = vig.merge(meta, on='cod_imov', how='left')
-
-def agg_vigor(df, by):
+def vigor_cars(df, by):
     rows = []
     for key, g in df.groupby(by):
         for y in VANOS:
@@ -59,39 +63,35 @@ def agg_vigor(df, by):
                          'alto_ha': round(float(g[f'vigor_alto_{y}'].sum()), 1)})
     return pd.DataFrame(rows)
 
-# ganho/perda
-area = pd.read_csv(os.path.join(TAB, 'area_pastagem_por_car.csv'), dtype={'cod_imov': str})
-area = area.drop(columns=['uf'], errors='ignore')
-area = area.merge(meta, on='cod_imov', how='left')
-ycols = [str(y) for y in ANOS]
-def agg_gp(df, by):
+def ganho_perda(df, by):
     rows = []
     for key, g in df.groupby(by):
         for met in ('pasto', 'ganho', 'perda'):
             d = g[g.metrica == met]
             for y in ycols:
-                rows.append({'recorte': key, 'metrica': met, 'ano': int(y),
-                             'area_ha': round(float(d[y].sum()), 1)})
+                rows.append({'recorte': key, 'metrica': met, 'ano': int(y), 'area_ha': round(float(d[y].sum()), 1)})
     return pd.DataFrame(rows)
 
-def build(by, label, fname):
+NOTAS = [
+    'uso_territorio_oficial: estatísticas oficiais do MapBiomas (Coleção 11) para o TERRITÓRIO INTEIRO (polígono IBGE).',
+    'uso_cars_ativos / vigor_cars_ativos / ganho_perda_cars_ativos: soma das áreas dos CARs ATIVOS (inclui apenas imóveis cadastrados).',
+    'Vigor territorial (bioma/estado inteiro) será adicionado quando o processamento no GEE concluir.',
+    'Áreas em hectares; classes originais preservadas na aba oficial.'
+]
+
+def build(col, label, fname):
     xl = os.path.join(OUT, fname)
     with pd.ExcelWriter(xl, engine='openpyxl') as w:
-        agg_uso(comp, by).to_excel(w, sheet_name='uso_grupos', index=False)
-        agg_vigor(vig, by).to_excel(w, sheet_name='vigor', index=False)
-        agg_gp(area, by).to_excel(w, sheet_name='ganho_perda', index=False)
-        pd.DataFrame({'nota': [
-            f'Estatísticas por {label} — soma das áreas dos CARs ATIVOS (não é o território inteiro).',
-            'Uso: hectares por grupo e ano (MapBiomas Col. 11, 30 m).',
-            'Vigor: hectares por classe e ano (2000–2025).',
-            'Ganho/perda: cruzamento espacial anual da pastagem.',
-            'Território inteiro (MapBiomas sobre o polígono IBGE) entra em atualização futura.'
-        ]}).to_excel(w, sheet_name='nota', index=False)
-    z = os.path.join(DOCS, fname.replace('.xlsx', '.zip'))
+        uso_ofic(oficial, col).to_excel(w, sheet_name='uso_territorio_oficial', index=False)
+        uso_cars(comp, col).to_excel(w, sheet_name='uso_cars_ativos', index=False)
+        vigor_cars(vig, col).to_excel(w, sheet_name='vigor_cars_ativos', index=False)
+        ganho_perda(area, col).to_excel(w, sheet_name='ganho_perda_cars_ativos', index=False)
+        pd.DataFrame({'nota': [f'Estatísticas por {label}.'] + NOTAS}).to_excel(w, sheet_name='nota', index=False)
+    z = os.path.join(DL, fname.replace('.xlsx', '.zip'))
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as zz:
         zz.write(xl, fname)
-    print('gerado:', fname, '%.1f MB | zip %.1f MB' % (os.path.getsize(xl) / 1e6, os.path.getsize(z) / 1e6))
+    print('gerado:', fname, '| xlsx %.1f MB | zip %.1f MB' % (os.path.getsize(xl) / 1e6, os.path.getsize(z) / 1e6))
 
-build('bioma', 'bioma', 'estatisticas_por_bioma.xlsx')
-build('uf', 'estado', 'estatisticas_por_estado.xlsx')
+build('bioma', 'bioma (Brasil inteiro)', 'estatisticas_por_bioma.xlsx')
+build('uf', 'estado (UF inteira)', 'estatisticas_por_estado.xlsx')
 print('CONCLUIDO')

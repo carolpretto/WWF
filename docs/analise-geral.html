@@ -939,7 +939,7 @@ function renderAll(){
   const nivelSel = gid('terr-nivel'), nomeIn = gid('terr-nome'), list = gid('terr-list'), anoSel = gid('terr-ano');
   if (!nivelSel) return;
   let TERR = null, chC = null, chE = null;
-  const BIO = ['Amazônia', 'Cerrado', 'Pantanal'];
+  const BIO = ['Amazônia', 'Caatinga', 'Cerrado', 'Mata Atlântica', 'Pampa', 'Pantanal'];
   const UFS = ['MT', 'MS'];
   const MUNS = ['Araputanga', 'Barra do Bugres', 'Cáceres', 'Denise',
                 "Lambari D'Oeste", "Mirassol d'Oeste", 'Porto Estrela'];
@@ -949,12 +949,19 @@ function renderAll(){
   const CORES = {'Pastagem':'#edde8e', 'Vegetação nativa':'#1f8d49', 'Agricultura':'#f2a600',
     'Silvicultura':'#7a5900', 'Mosaico':'#ffefc3', 'Demais':'#d6271e'};
 
-  function nomes(){ return TERR?.[nivelSel.value] ? Object.keys(TERR[nivelSel.value])
-    : (nivelSel.value === 'bio' ? BIO : nivelSel.value === 'uf' ? UFS : MUNS); }
+  function nomes(){
+    if (TERR){
+      const obj = nivelSel.value === 'bio' ? TERR.biomas
+                : nivelSel.value === 'uf' ? TERR.ufs : null;
+      if (obj) return Object.keys(obj);
+    }
+    return nivelSel.value === 'bio' ? BIO : nivelSel.value === 'uf' ? UFS : MUNS;
+  }
 
   function unidade(){
     if (!TERR) return null;
-    const obj = TERR[nivelSel.value];
+    const obj = nivelSel.value === 'bio' ? TERR.biomas
+              : nivelSel.value === 'uf' ? TERR.ufs : null;
     if (!obj) return null;
     const k = Object.keys(obj).find(x => x.toLowerCase() === nomeIn.value.trim().toLowerCase());
     return k ? obj[k] : null;
@@ -978,15 +985,18 @@ function renderAll(){
   }
 
   function grupoHa(u, y, codes){
-    const cls = u?.anos?.[String(y)]?.classes || {};
+    const ano = u?.anos?.[String(y)] || {};
+    const cls = ano.classes || ano;
     return codes.reduce((s, c) => s + (cls[String(c)] || 0), 0);
   }
 
   function render(){
     const u = unidade();
-    gid('terr-nota').textContent = TERR
-      ? 'MapBiomas Coleção 11, agregado a 250 m sobre o polígono oficial (IBGE) — território inteiro, com ou sem CAR.'
-      : 'Estatísticas do território em processamento no GEE — disponíveis na próxima atualização.';
+    gid('terr-nota').textContent = (nivelSel.value === 'mun')
+      ? 'Estatísticas territoriais por município em preparação — use a comparação municipal (CARs ativos) mais abaixo.'
+      : TERR
+        ? 'Estatísticas oficiais do MapBiomas (Coleção 11) para o território inteiro (polígono IBGE). Vigor territorial em processamento.'
+        : 'Estatísticas do território em preparação.';
     if (!u){
       if (chC){ chC.destroy(); chC = null; }
       if (chE){ chE.destroy(); chE = null; }
@@ -1022,7 +1032,7 @@ function renderAll(){
   nivelSel.addEventListener('change', () => { fillList(); render(); });
   nomeIn.addEventListener('input', () => { fillAnos(); render(); });
   anoSel.addEventListener('change', render);
-  try { TERR = await fetch('data/agg_territorio.json').then(r => { if (!r.ok) throw 0; return r.json(); }); }
+  try { TERR = await fetch('data/terr_oficial.json').then(r => { if (!r.ok) throw 0; return r.json(); }); }
   catch(e){ TERR = null; }
   fillList(); render();
 })();
