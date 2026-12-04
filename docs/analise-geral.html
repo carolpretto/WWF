@@ -970,7 +970,7 @@ function renderAll(){
   const gid = (id) => document.getElementById(id);
   const nivelSel = gid('terr-nivel'), nomeIn = gid('terr-nome'), list = gid('terr-list'), anoSel = gid('terr-ano');
   if (!nivelSel) return;
-  let TERR = null, chC = null, chE = null, chV = null;
+  let TERR = null, TERR_MUN = null, chC = null, chE = null, chV = null;
   const BIO = ['Amazônia', 'Caatinga', 'Cerrado', 'Mata Atlântica', 'Pampa', 'Pantanal'];
   const UFS = ['MT', 'MS'];
   const MUNS = ['Araputanga', 'Barra do Bugres', 'Cáceres', 'Denise',
@@ -982,6 +982,7 @@ function renderAll(){
     'Silvicultura':'#7a5900', 'Mosaico':'#ffefc3', 'Demais':'#d6271e'};
 
   function nomes(){
+    if (nivelSel.value === 'mun' && TERR_MUN?.municipios) return Object.keys(TERR_MUN.municipios).sort();
     if (TERR){
       const obj = nivelSel.value === 'bio' ? TERR.biomas
                 : nivelSel.value === 'uf' ? TERR.ufs : null;
@@ -991,11 +992,16 @@ function renderAll(){
   }
 
   function unidade(){
+    const nv = nivelSel.value, nome = nomeIn.value.trim().toLowerCase();
+    if (nv === 'mun'){
+      if (!TERR_MUN?.municipios) return null;
+      const k = Object.keys(TERR_MUN.municipios).find(x => x.toLowerCase() === nome);
+      return k ? TERR_MUN.municipios[k] : null;
+    }
     if (!TERR) return null;
-    const obj = nivelSel.value === 'bio' ? TERR.biomas
-              : nivelSel.value === 'uf' ? TERR.ufs : null;
+    const obj = nv === 'bio' ? TERR.biomas : nv === 'uf' ? TERR.ufs : null;
     if (!obj) return null;
-    const k = Object.keys(obj).find(x => x.toLowerCase() === nomeIn.value.trim().toLowerCase());
+    const k = Object.keys(obj).find(x => x.toLowerCase() === nome);
     return k ? obj[k] : null;
   }
 
@@ -1088,7 +1094,9 @@ function renderAll(){
   function render(){
     const u = unidade();
     gid('terr-nota').textContent = (nivelSel.value === 'mun')
-      ? 'Estatísticas territoriais por município em preparação — use a comparação municipal (CARs ativos) mais abaixo.'
+      ? (TERR_MUN?.municipios
+          ? 'Estatísticas oficiais do MapBiomas (Coleção 11) para o município inteiro (polígono IBGE). Vigor: soma dos imóveis ativos no município (gráfico abaixo).'
+          : 'Estatísticas municipais oficiais em preparação — use a comparação municipal (CARs ativos) mais abaixo.')
       : TERR
         ? 'Estatísticas oficiais do MapBiomas (Coleção 11) para o território inteiro (polígono IBGE). Vigor: soma dos imóveis ativos no território (gráfico abaixo).'
         : 'Estatísticas do território em preparação.';
@@ -1131,6 +1139,8 @@ function renderAll(){
   anoSel.addEventListener('change', render);
   try { TERR = await fetch('data/terr_oficial.json').then(r => { if (!r.ok) throw 0; return r.json(); }); }
   catch(e){ TERR = null; }
+  try { TERR_MUN = await fetch('data/terr_municipios.json').then(r => { if (!r.ok) throw 0; return r.json(); }); }
+  catch(e){ TERR_MUN = null; }
   fillList(); render();
   let espera = 0;
   const tmr = setInterval(() => {

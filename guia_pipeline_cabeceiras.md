@@ -30,16 +30,21 @@
 
 ---
 
-## 2. Estado atual (01/12/2026)
+## 2. Estado atual (04/12/2026)
 
 | Etapa | Status |
 |---|---|
-| Recorte dos CARs pela paisagem | ✅ 85.116 únicos → `CAR_Cabeceiras` (GPKG) |
+| Recorte dos CARs pela paisagem | ✅ 85.116 únicos → `CAR_Cabeceiras` (GPKG); **69.713 ativos (AT)** usados nas métricas |
 | Filtro de geometria | ✅ 84.636 sólidos + 1 paisagem → `footprint_cabeceiras.json` (união, ~237 mil km²) |
-| Exportação dos rasters (23 tasks no GEE) | 🔄 **na fila** em `anapretto-510216` (nomes `cov_c11_*` e `vig_c11_*`) |
-| Download das tifs do Drive | ⏳ pendente (quando as 23 COMPLETED) |
-| Motor local de análise (itens 1–9 da spec) | ⏳ **pendência de código** — é o próximo passo grande |
-| Entrega da planilha por CAR | ⏳ na consolidação |
+| Exportação dos rasters (GEE) | ⚠️ **bloqueada por cota** — projeto `anapretto` entrou em modo restrito (04/12/2026). Rasters baixados: uso 1985–2025 (parcial), vigor 2000–2002 e 2019–2025. Fila parada: `vig_c11_2018` (RUNNING sem progresso), `vig_c11_2017` e 5 `vterr_*` (READY) |
+| Motor local de análise (itens 1–9 da spec) | ✅ raster 30 m → CSV por CAR (`entregas/tabelas/*.csv`) |
+| Plataforma GitHub Pages | ✅ `docs/` (5 abas), publicada em `carolpretto/WWF` (Pages a partir de `/docs`) |
+| Planilhas por CAR | ✅ vigor 2000–2025 (54.276 imóveis), uso 1985–2025 (69.713), conversões por código, porção DENTRO |
+| Estatísticas por bioma/estado | ✅ uso oficial (agrobr/MapBiomas) + vigor e ganho/perda dos CARs ativos |
+| Estatísticas municipais oficiais | 🔄 `_tools/fetch_terr_municipios.py` (80 municípios) → `docs/data/terr_municipios.json` |
+| Vigor territorial (território inteiro) | ❌ indisponível: não há planilha oficial de vigor por bioma/UF e o GEE está em modo restrito. Substituto na plataforma: vigor somando os **CARs ativos** do bioma/UF/município |
+
+**Modo restrito do GEE:** ambos os projetos (`anapretto-510216`, `mestrado-manejo`, `anapretto`) já estouraram a cota não-comercial; exports novos não progridem. Não insistir em reenviar tarefas — concluir o que falta com dados locais/planilhas oficiais.
 
 Versões antigas do pipeline (v1: tasks `car_soma_*`, `car_dur_*`) estão **supersseded** — definição de conversão errada (Col. 11: código 33 = Rio/Lago/Oceano, não agricultura; faltavam 39/41). Descartar os CSVs que tenham sido baixados dessas.
 
