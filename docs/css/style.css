@@ -274,3 +274,12 @@ tbody tr:hover{background:#f9fbfa}
 @media (max-height:900px){.home .hero-green .homeart{height:180px}.home .homehero.hero-green{min-height:240px}}
 @media (max-height:780px){.home .homechoice{display:none}}
 
+
+/* proporcao da abertura (ajuste final) */
+.home .homehero.hero-green{grid-template-columns:1.08fr .92fr;min-height:270px;padding:24px 26px;gap:22px}
+.home .hero-green .homeart{height:250px;min-height:200px}
+.home .homegrid{gap:12px}
+.home .homecard{min-height:170px}
+.home .kpis.compact{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:980px){.home .kpis.compact{grid-template-columns:repeat(2,minmax(0,1fr))}}
+

@@ -67,10 +67,15 @@ def choropleth(values, title, fname, vmin, vmax, cbar_label, ramp, is_pct=True):
         for p in polys_of(g):
             polys.append(np.asarray(p.exterior.coords))
             cols.append(c)
-    ax.add_collection(PolyCollection(polys, facecolors=cols, edgecolors='none', alpha=0.9))
+    ax.add_collection(PolyCollection(polys, facecolors=cols, edgecolors='#000000',
+                                     linewidths=0.12, alpha=1.0))
     for part in reg_parts:
         rx, ry = part.exterior.xy
         ax.plot(rx, ry, color='#191919', linewidth=1.2)
+    allx = np.concatenate([p[:, 0] for p in polys])
+    ally = np.concatenate([p[:, 1] for p in polys])
+    ax.set_xlim(allx.min() - 3000, allx.max() + 3000)
+    ax.set_ylim(ally.min() - 3000, ally.max() + 3000)
     ax.set_aspect('equal'); ax.axis('off')
     ax.set_title(title, fontsize=10)
     sm = ScalarMappable(norm=norm, cmap=ramp); sm.set_array([])

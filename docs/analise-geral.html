@@ -134,24 +134,21 @@
   </section>
 
   <section class="card" style="margin-top:16px">
-    <div class="cardhead"><h3>Transições entre classes</h3>
+    <div class="cardhead"><h3>Matriz de transição — origem × destino</h3>
       <div class="filters" style="margin:0">
         <div><label>Ano inicial</label><select id="tr-ini"></select></div>
         <div><label>Ano final</label><select id="tr-fim"></select></div>
       </div>
     </div>
-    <div class="grid2" style="margin-top:0">
-      <div>
-        <h4 style="font-size:14px;margin:0 0 8px">Matriz origem × destino (ha)</h4>
-        <div class="tablewrap" id="tr-matriz"></div>
-      </div>
-      <div>
-        <h4 style="font-size:14px;margin:0 0 8px">Fluxos (Sankey)</h4>
-        <div id="tr-sankey" style="min-height:340px"></div>
-      </div>
-    </div>
-    <div class="footnote">Transições pixel a pixel entre os anos-âncora disponíveis. A diagonal
-      representa permanência; o Sankey mostra os movimentos (sem permanência).</div>
+    <div class="tablewrap" id="tr-matriz"></div>
+    <div class="footnote">Transições pixel a pixel entre os anos-âncora disponíveis (hectares). A diagonal
+      representa permanência.</div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <div class="cardhead"><h3>Fluxos de transição (Sankey)</h3><span class="subtle">mesmos anos selecionados acima</span></div>
+    <div id="tr-sankey" style="min-height:440px"></div>
+    <div class="footnote">Fluxos entre grupos (sem permanência), em hectares.</div>
   </section>
 
   <section class="card" style="margin-top:16px">
@@ -177,20 +174,12 @@
       Fonte: planilhas por CAR agregadas por município de registro do imóvel.</div>
   </section>
 
-  <div class="grid2" style="margin-top:16px">
-    <section class="card">
-      <div class="cardhead"><h3>Distribuição do baixo vigor por município</h3><span class="subtle">mediana e intervalo por imóvel</span></div>
-      <div id="box-mun" style="min-height:360px"></div>
-      <div class="footnote">Cada barra mostra a mediana do % de pasto em baixo vigor entre os imóveis do
-        município; a linha cobre o intervalo interquartil (p25–p75).</div>
-    </section>
-    <section class="card">
-      <div class="cardhead"><h3>Dispersão: vegetação nativa × baixo vigor</h3><span class="subtle">um ponto por imóvel (amostra)</span></div>
-      <div id="scatter" style="min-height:360px"></div>
-      <div class="footnote">Eixos: % de vegetação nativa no imóvel × % da pastagem em baixo vigor.
-        Tamanho = área do imóvel. Cores por bioma. Sem classificação automática de risco.</div>
-    </section>
-  </div>
+  <section class="card" style="margin-top:16px">
+    <div class="cardhead"><h3>Distribuição do baixo vigor por município</h3><span class="subtle">mediana e intervalo por imóvel</span></div>
+    <div id="box-mun" style="min-height:380px"></div>
+    <div class="footnote">Cada barra mostra a mediana do % de pasto em baixo vigor entre os imóveis do
+      município; a linha cobre o intervalo interquartil (p25–p75).</div>
+  </section>
 
   <section class="card" style="margin-top:16px">
     <div class="cardhead"><h3>Biomas das cabeceiras</h3></div>
@@ -226,7 +215,7 @@ const fmt = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 0});
 const fmt1 = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const state = {mun:'', bio:'', ano0:1985, ano1:2025, ref:2020, unit:'ha'};
-let REG=null, AM=null, KP=null, MAN=null, BIO=null, AGG=null, AGU=null, CONV=null, CVV=null, PERS=null, BOX=null, SCT=null;
+let REG=null, AM=null, KP=null, MAN=null, BIO=null, AGG=null, AGU=null, CONV=null, CVV=null, PERS=null, BOX=null;
 let charts = {};
 
 const CORES = {'Pastagem':'#edde8e','Formação Florestal':'#1f8d49','Formação Savânica':'#7dc975',
@@ -260,7 +249,6 @@ async function load(){
   CVV = await fetch('data/agg_conv_vigor.json').then(r=>r.json()).catch(()=>null);
   PERS = await fetch('data/agg_persistencia.json').then(r=>r.json()).catch(()=>null);
   BOX = await fetch('data/agg_box.json').then(r=>r.json()).catch(()=>null);
-  SCT = await fetch('data/scatter.json').then(r=>r.json()).catch(()=>null);
 }
 
 function findKey(obj, name){
@@ -539,30 +527,7 @@ function renderBoxMun(){
       yaxis:{automargin:true}}, {displayModeBar:false, responsive:true});
 }
 
-function renderScatter(){
-  if (!SCT || !SCT.pontos){ $('scatter').innerHTML = '<div class="empty">Dispersão em processamento.</div>'; return; }
-  let pts = SCT.pontos;
-  if (state.bio) pts = pts.filter(p => p.bio === state.bio);
-  if (state.mun) pts = pts.filter(p => (p.mun||'').toLowerCase() === state.mun.toLowerCase());
-  const CORES = {'Amazônia':'#2c6b4f', 'Cerrado':'#d9a441', 'Pantanal':'#3f77a5', 'Sem bioma':'#9aa79c'};
-  const byBio = {};
-  pts.forEach(p => { (byBio[p.bio] = byBio[p.bio] || []).push(p); });
-  const traces = Object.entries(byBio).map(([bio, arr]) => ({
-    type:'scattergl', mode:'markers', name:bio,
-    x:arr.map(p=>p.nat), y:arr.map(p=>p.low),
-    text:arr.map(p=>`${p.mun}<br>nativa ${fmt1(p.nat)}% · baixo vigor ${fmt1(p.low)}% · ${fmt(p.area)} ha`),
-    hovertemplate:'%{text}<extra></extra>',
-    marker:{size:arr.map(p=>Math.max(4, Math.min(16, Math.sqrt(p.area||1)/2))),
-            color:CORES[bio]||'#9aa79c', opacity:.55, line:{width:0}}
-  }));
-  Plotly.newPlot('scatter', traces, {
-    margin:{l:52,r:12,t:10,b:42}, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
-    font:{family:'Segoe UI, system-ui', size:11, color:'#172e29'},
-    xaxis:{title:'Vegetação nativa (% do imóvel)', range:[0,100], gridcolor:'#e7efe9'},
-    yaxis:{title:'Pasto em baixo vigor (%)', range:[0,100], gridcolor:'#e7efe9'},
-    legend:{orientation:'h'}
-  }, {displayModeBar:false, responsive:true});
-}
+function renderScatter(){ /* removido a pedido */ }
 
 function renderRanking(){
   if (!AGG && !AGU) return;
