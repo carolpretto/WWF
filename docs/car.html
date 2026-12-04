@@ -412,7 +412,12 @@ function renderCarExtras(car, ex){
       type:'bar',
       data:{labels: ks.map(k=>GR[k]||k), datasets:[{data: ks.map(k=>ex.conv[k]),
         backgroundColor: ks.map(k=>GRC[k]||'#999'), borderRadius:3}]},
-      options:{...baseCfg(), indexAxis:'y', plugins:{...baseCfg().plugins, legend:{display:false}}}
+      options:{...baseCfg(), indexAxis:'y',
+        plugins:{...baseCfg().plugins, legend:{display:false}},
+        scales:{
+          x:{ticks:{color:cssv('--muted'), callback:v=>fmt1(v)}, grid:{color:cssv('--line')}},
+          y:{ticks:{color:cssv('--muted')}, grid:{display:false}}
+        }}
     });
   } else { convEl.innerHTML = '<div class="empty">Sem conversões registradas no período.</div>'; }
 

@@ -134,7 +134,7 @@
       <div class="footnote">Eventos anuais de conversão (cruzamento espacial) por grupo de destino.</div>
     </section>
     <section class="card">
-      <div class="cardhead"><h3>Vigor antes da conversão (estimativa)</h3></div>
+      <div class="cardhead"><h3>Vigor antes da conversão (pixel)</h3></div>
       <div class="plot" id="c-convvig"></div>
       <div class="footnote">Vigor do pixel no ano anterior à conversão (pares anuais disponíveis);
         a estimativa por composição do imóvel é usada apenas quando o pixel não está disponível.</div>
@@ -404,7 +404,12 @@ function chartComposicao(){
   charts.comp = new Chart(cv('c-composicao'), {
     type:'bar',
     data:{labels:pares.map(x=>x[0]), datasets:[{data:vals, backgroundColor:cores, borderRadius:3}]},
-    options:{...baseCfg(), indexAxis:'y', plugins:{...baseCfg().plugins, legend:{display:false}}}
+    options:{...baseCfg(), indexAxis:'y',
+      plugins:{...baseCfg().plugins, legend:{display:false}},
+      scales:{
+        x:{ticks:{color:cssv('--muted'), callback:v=>fmt1(v)+(state.unit==='pct'?'%':'')}, grid:{color:cssv('--line')}},
+        y:{ticks:{color:cssv('--muted')}, grid:{display:false}}
+      }}
   });
 }
 
@@ -619,9 +624,9 @@ function chartConversao(){
 }
 
 function chartConvVigor(){
-  const cv = recorteVP('conv_vigor');
-  if (cv && cv.length){
-    const crops = cv.filter(r => r.grupo === 'soja' || r.grupo === 'outras_culturas');
+  const cvd = recorteVP('conv_vigor');
+  if (cvd && cvd.length){
+    const crops = cvd.filter(r => r.grupo === 'soja' || r.grupo === 'outras_culturas');
     const anos = [...new Set(crops.map(r => r.ano))].sort((a, b) => a - b);
     const val = (a, k) => crops.filter(r => r.ano === a && r.vigor === k).reduce((s, r) => s + r.ha, 0);
     if (charts.cvv) charts.cvv.destroy();
@@ -997,7 +1002,11 @@ function renderAll(){
       data:{labels, datasets:[{data:vals, backgroundColor:labels.map(l=>CORES[l]), borderRadius:3}]},
       options:{...baseCfg(), indexAxis:'y', plugins:{...baseCfg().plugins, legend:{display:false},
         tooltip:{...baseCfg().plugins.tooltip,
-          callbacks:{label:x=>` ${fmt(x.parsed.x)} ha (${fmt1(100*x.parsed.x/tot)}%)`}}}}
+          callbacks:{label:x=>` ${fmt(x.parsed.x)} ha (${fmt1(100*x.parsed.x/tot)}%)`}}},
+        scales:{
+          x:{ticks:{color:cssv('--muted'), callback:v=>fmt1(v)}, grid:{color:cssv('--line')}},
+          y:{ticks:{color:cssv('--muted')}, grid:{display:false}}
+        }}
     });
     const anos = Object.keys(u.anos).map(Number).sort((a,b)=>a-b);
     if (chE) chE.destroy();
