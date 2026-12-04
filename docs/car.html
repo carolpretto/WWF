@@ -148,6 +148,16 @@
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+
+function cv(id){
+  const el = document.getElementById(id);
+  if (!el) return null;
+  if (el.tagName === 'CANVAS') return el;
+  let c = el.querySelector('canvas');
+  if (!c) { c = document.createElement('canvas'); el.appendChild(c); }
+  return c;
+}
+
 const fmt = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 0});
 const fmt1 = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -206,13 +216,13 @@ async function mostrar(car, anos, ix, q, ex){
   ].map(([l,v])=>`<div class="kpi"><div class="klabel">${l}</div><div class="num" style="font-size:20px;font-weight:650">${v}</div></div>`).join('');
 
   if (chPasto) chPasto.destroy();
-  chPasto = new Chart($('c-pasto'), {
+  chPasto = new Chart(cv('c-pasto'), {
     type:'line',
     data:{labels:anos, datasets:[{label:'Pastagem', data:car.p, borderColor:'#257de0', borderWidth:2, pointRadius:0, tension:.2}]},
     options:{...baseCfg(), plugins:{...baseCfg().plugins, legend:{display:false}}}
   });
   if (chVigor) chVigor.destroy();
-  chVigor = new Chart($('c-vigor'), {
+  chVigor = new Chart(cv('c-vigor'), {
     type:'line',
     data:{labels:anos, datasets:[
       {label:'Baixo', data:car.v1, borderColor:'#fa6970', backgroundColor:'#fa697099', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
@@ -251,7 +261,7 @@ async function contexto(car, anos, iu){
   }
   push('Cabeceiras (CARs ativos)', AM.anos[String(anos[iu])].baixo_ha, AM.anos[String(anos[iu])].medio_ha, AM.anos[String(anos[iu])].alto_ha);
   if (chCtx) chCtx.destroy();
-  chCtx = new Chart($('c-contexto'), {
+  chCtx = new Chart(cv('c-contexto'), {
     type:'bar',
     data:{labels, datasets:[
       {label:'Baixo', data:baixo, backgroundColor:'#fa6970'},
@@ -380,7 +390,7 @@ let chComp = null, chConv = null;
 
 function renderCarExtras(car, ex){
   // composição
-  const compEl = $('c-extra-comp');
+  const compEl = cv('c-extra-comp');
   if (chComp) chComp.destroy();
   if (ex && ex.comp){
     chComp = new Chart(compEl, {
@@ -394,7 +404,7 @@ function renderCarExtras(car, ex){
   } else { compEl.innerHTML = '<div class="empty">Sem composição disponível.</div>'; }
 
   // conversões
-  const convEl = $('c-extra-conv');
+  const convEl = cv('c-extra-conv');
   if (chConv) chConv.destroy();
   if (ex && ex.conv && Object.keys(ex.conv).length){
     const ks = Object.keys(ex.conv);

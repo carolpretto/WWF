@@ -182,6 +182,33 @@
   </section>
 
   <section class="card" style="margin-top:16px">
+    <div class="cardhead"><h3>Estatísticas do território — MapBiomas</h3>
+      <span class="subtle">território inteiro: bioma, estado ou município</span></div>
+    <div class="filters">
+      <div><label>Nível</label>
+        <select id="terr-nivel">
+          <option value="bio">Bioma</option>
+          <option value="uf">Estado</option>
+          <option value="mun">Município</option>
+        </select>
+      </div>
+      <div style="flex:1;min-width:260px"><label>Nome (digite ou selecione)</label>
+        <input id="terr-nome" list="terr-list" placeholder="comece a digitar…">
+        <datalist id="terr-list"></datalist>
+      </div>
+      <div><label>Ano de referência</label><select id="terr-ano"></select></div>
+    </div>
+    <div class="grid2">
+      <div class="card" style="margin:0"><div class="cardhead"><h3>Composição no ano de referência</h3></div>
+        <div class="plot" id="terr-comp"></div></div>
+      <div class="card" style="margin:0"><div class="cardhead"><h3>Evolução por grupo</h3></div>
+        <div class="plot" id="terr-evo"></div></div>
+    </div>
+    <div class="footnote" id="terr-nota">MapBiomas Coleção 11, agregado a 250 m sobre o polígono oficial
+      (IBGE) — inclui todas as áreas do território, com ou sem CAR.</div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
     <div class="cardhead"><h3>Ranking de municípios</h3>
       <div class="filters" style="margin:0">
         <div><label>Métrica (ano de referência)</label>
@@ -236,6 +263,16 @@
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
+
+function cv(id){
+  const el = document.getElementById(id);
+  if (!el) return null;
+  if (el.tagName === 'CANVAS') return el;
+  let c = el.querySelector('canvas');
+  if (!c) { c = document.createElement('canvas'); el.appendChild(c); }
+  return c;
+}
+
 const fmt = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 0});
 const fmt1 = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -364,7 +401,7 @@ function chartComposicao(){
   const tot = pares.reduce((acc, x) => acc + x[1], 0) || 1;
   const vals = pares.map(([n,v]) => state.unit==='pct' ? 100*v/tot : v);
   if (charts.comp) charts.comp.destroy();
-  charts.comp = new Chart($('c-composicao'), {
+  charts.comp = new Chart(cv('c-composicao'), {
     type:'bar',
     data:{labels:pares.map(x=>x[0]), datasets:[{data:vals, backgroundColor:cores, borderRadius:3}]},
     options:{...baseCfg(), indexAxis:'y', plugins:{...baseCfg().plugins, legend:{display:false}}}
@@ -385,7 +422,7 @@ function chartEvolucao(){
     if (k === 'agricultura') return (ru.soja?.[i]||0) + (ru.outras_culturas?.[i]||0);
     return ru[mapKey[k]] ? (ru[mapKey[k]][i] || 0) : 0;
   };
-  charts.evo = new Chart($('c-evolucao'), {
+  charts.evo = new Chart(cv('c-evolucao'), {
     type:'line',
     data:{labels:anos, datasets:grupos.map(([k,l,c])=>({
       label:l, data:anos.map((y,i)=>serie(k,i)), borderColor:c, backgroundColor:c+'bb',
@@ -401,7 +438,7 @@ function chartClasses(){
     const anosG = AGU.anos;
     const sel = [['pastagem','Pastagem','#257de0'],['outras_culturas','Outras culturas','#f2a600'],
                  ['vegetacao_nativa','Vegetação nativa','#0a8a35'],['mosaico','Mosaico','#00b894']];
-    charts.cls = new Chart($('c-classes'), {
+    charts.cls = new Chart(cv('c-classes'), {
       type:'line',
       data:{labels:anosG, datasets:sel.map(([k,l,c])=>({
         label:l, data:(ru[k]||[]).slice(0, anosG.length), borderColor:c, borderWidth:2, pointRadius:0, tension:.2}))},
@@ -413,7 +450,7 @@ function chartClasses(){
   const sel = ['Pastagem','Formação Florestal','Formação Savânica','Mosaico de Usos','Soja'];
   const codes = Object.keys(REG.classes_nomes);
   const get = (nome) => codes.find(c=>REG.classes_nomes[c]===nome);
-  charts.cls = new Chart($('c-classes'), {
+  charts.cls = new Chart(cv('c-classes'), {
     type:'line',
     data:{labels:anos, datasets:sel.map(nome=>{
       const c = get(nome); if (!c) return null;
@@ -428,7 +465,7 @@ function chartSaldo(){
   const gp = recorteGP();
   if (gp){
     const anos = Object.keys(gp.ganho).map(Number).sort((a,b)=>a-b).filter(y=>y>1985);
-    charts.sal = new Chart($('c-saldo'), {
+    charts.sal = new Chart(cv('c-saldo'), {
       type:'bar',
       data:{labels:anos, datasets:[
         {label:'Ganho de pasto', data:anos.map(y=>gp.ganho[y]||0), backgroundColor:'#257de0', borderRadius:2},
@@ -439,7 +476,7 @@ function chartSaldo(){
   }
   const anos = anosReg().filter(y=>y>anosReg()[0]);
   const dif = anos.map(y => grupo('pastagem', y) - grupo('pastagem', y-1));
-  charts.sal = new Chart($('c-saldo'), {
+  charts.sal = new Chart(cv('c-saldo'), {
     type:'bar',
     data:{labels:anos, datasets:[{label:'Saldo', data:dif,
       backgroundColor:dif.map(v=>v>=0?'#257de0':'#ec4647'), borderRadius:2}]},
@@ -452,7 +489,7 @@ function chartVigorBar(){
   const s = vigSeriesAno(); if (!s){ $('c-vigor-bar').innerHTML = '<div class="empty">Sem dados de vigor para a seleção.</div>'; return; }
   if (charts.vb) charts.vb.destroy();
   const toVals = (k, y) => { const v = s[y]?.[k] ?? 0; return state.unit==='pct' ? 100*v/((s[y]?.baixo_ha||0)+(s[y]?.medio_ha||0)+(s[y]?.alto_ha||0)||1) : v; };
-  charts.vb = new Chart($('c-vigor-bar'), {
+  charts.vb = new Chart(cv('c-vigor-bar'), {
     type:'bar',
     data:{labels:anos, datasets:[
       {label:'Baixo', data:anos.map(y=>toVals('baixo_ha',y)), backgroundColor:'#fa6970'},
@@ -466,7 +503,7 @@ function chartVigorLine(){
   const anos = anosVigor();
   const s = vigSeriesAno(); if (!s) return;
   if (charts.vl) charts.vl.destroy();
-  charts.vl = new Chart($('c-vigor-line'), {
+  charts.vl = new Chart(cv('c-vigor-line'), {
     type:'line',
     data:{labels:anos, datasets:[
       {label:'Baixo', data:anos.map(y=>s[y]?.baixo_ha ?? 0), borderColor:'#fa6970', borderWidth:2, pointRadius:0, tension:.2},
@@ -527,7 +564,7 @@ function renderBalanco(){
   const inis = Object.keys(b).map(Number).sort((x, y) => x - y);
   const labels = inis.map(i => `${i}→${b[i].f}`);
   if (charts.bal) charts.bal.destroy();
-  charts.bal = new Chart(document.getElementById('c-bal'), {
+  charts.bal = new Chart(cv('c-bal'), {
     type:'bar',
     data:{labels, datasets:[
       {label:'Melhoria', data:inis.map(i => b[i].melhoria), backgroundColor:'#44b160'},
@@ -551,7 +588,7 @@ function chartPersistencia(){
   if (!d || !d.faixas){ $('c-pers').innerHTML = '<div class="empty">Sem dados para o recorte.</div>'; return; }
   $('pers-med').textContent = `mediana: ${fmt1(d.mediana)}% · ${fmt(d.n_cars)} imóveis`;
   if (charts.pers) charts.pers.destroy();
-  charts.pers = new Chart($('c-pers'), {
+  charts.pers = new Chart(cv('c-pers'), {
     type:'bar',
     data:{labels:Object.keys(d.faixas), datasets:[{label:'Imóveis', data:Object.values(d.faixas),
       backgroundColor:'#257de0', borderRadius:3}]},
@@ -571,7 +608,7 @@ function chartConversao(){
                   ['silvicultura','Silvicultura','#7a5900'],['mosaico','Mosaico','#ffefc3'],
                   ['vegetacao_nativa','Veg. nativa','#1f8d49'],['demais','Demais','#d6271e']];
   if (charts.conv) charts.conv.destroy();
-  charts.conv = new Chart($('c-conv'), {
+  charts.conv = new Chart(cv('c-conv'), {
     type:'bar',
     data:{labels:anos, datasets:grupos.map(([k,l,c])=>({
       label:l, data:anos.map(y => (r[k]?.[String(y)] || 0)),
@@ -588,7 +625,7 @@ function chartConvVigor(){
     const anos = [...new Set(crops.map(r => r.ano))].sort((a, b) => a - b);
     const val = (a, k) => crops.filter(r => r.ano === a && r.vigor === k).reduce((s, r) => s + r.ha, 0);
     if (charts.cvv) charts.cvv.destroy();
-    charts.cvv = new Chart($('c-convvig'), {
+    charts.cvv = new Chart(cv('c-convvig'), {
       type:'bar',
       data:{labels:anos, datasets:[
         {label:'Baixo', data:anos.map(a => val(a, 1)), backgroundColor:'#fa6970', stack:'cv'},
@@ -605,7 +642,7 @@ function chartConvVigor(){
   if (!rows.length) rows = (CVV.dados || []).filter(d => d.recorte === 'regiao');
   const anos = rows.map(d => d.ano);
   if (charts.cvv) charts.cvv.destroy();
-  charts.cvv = new Chart($('c-convvig'), {
+  charts.cvv = new Chart(cv('c-convvig'), {
     type:'bar',
     data:{labels:anos, datasets:[
       {label:'Baixo', data:rows.map(d=>d.baixo_ha), backgroundColor:'#fa6970', stack:'cv'},
@@ -889,6 +926,96 @@ function renderAll(){
         {displayModeBar:false, responsive:true});
   }
   if (inis.length) renderTR();
+})();
+
+// ---------- território (bioma / estado / município) — MapBiomas ----------
+(async () => {
+  const gid = (id) => document.getElementById(id);
+  const nivelSel = gid('terr-nivel'), nomeIn = gid('terr-nome'), list = gid('terr-list'), anoSel = gid('terr-ano');
+  if (!nivelSel) return;
+  let TERR = null, chC = null, chE = null;
+  const BIO = ['Amazônia', 'Cerrado', 'Pantanal'];
+  const UFS = ['MT', 'MS'];
+  const MUNS = ['Araputanga', 'Barra do Bugres', 'Cáceres', 'Denise',
+                "Lambari D'Oeste", "Mirassol d'Oeste", 'Porto Estrela'];
+  const GRP = {'Pastagem':[15], 'Vegetação nativa':[1,3,4,5,6,7,10,11,12,49,50,77,84],
+    'Agricultura':[20,35,39,40,41,46,47,48,62], 'Silvicultura':[9], 'Mosaico':[21],
+    'Demais':[23,24,25,26,29,30,31,32,33,75,91]};
+  const CORES = {'Pastagem':'#edde8e', 'Vegetação nativa':'#1f8d49', 'Agricultura':'#f2a600',
+    'Silvicultura':'#7a5900', 'Mosaico':'#ffefc3', 'Demais':'#d6271e'};
+
+  function nomes(){ return TERR?.[nivelSel.value] ? Object.keys(TERR[nivelSel.value])
+    : (nivelSel.value === 'bio' ? BIO : nivelSel.value === 'uf' ? UFS : MUNS); }
+
+  function unidade(){
+    if (!TERR) return null;
+    const obj = TERR[nivelSel.value];
+    if (!obj) return null;
+    const k = Object.keys(obj).find(x => x.toLowerCase() === nomeIn.value.trim().toLowerCase());
+    return k ? obj[k] : null;
+  }
+
+  function fillList(){
+    const ns = nomes();
+    list.innerHTML = '';
+    ns.forEach(n => { const o = document.createElement('option'); o.value = n; list.appendChild(o); });
+    if (ns.length && !ns.includes(nomeIn.value)) nomeIn.value = ns[0];
+    fillAnos();
+  }
+
+  function fillAnos(){
+    const u = unidade();
+    const anos = u ? Object.keys(u.anos).map(Number).sort((a,b)=>a-b)
+                   : Array.from({length: 41}, (_, i) => 1985 + i);
+    anoSel.innerHTML = '';
+    anos.forEach(y => anoSel.add(new Option(y, y)));
+    anoSel.value = 2020;
+  }
+
+  function grupoHa(u, y, codes){
+    const cls = u?.anos?.[String(y)]?.classes || {};
+    return codes.reduce((s, c) => s + (cls[String(c)] || 0), 0);
+  }
+
+  function render(){
+    const u = unidade();
+    gid('terr-nota').textContent = TERR
+      ? 'MapBiomas Coleção 11, agregado a 250 m sobre o polígono oficial (IBGE) — território inteiro, com ou sem CAR.'
+      : 'Estatísticas do território em processamento no GEE — disponíveis na próxima atualização.';
+    if (!u){
+      if (chC){ chC.destroy(); chC = null; }
+      if (chE){ chE.destroy(); chE = null; }
+      return;
+    }
+    const y = +anoSel.value;
+    const labels = Object.keys(GRP);
+    const vals = labels.map(l => grupoHa(u, y, GRP[l]));
+    const tot = vals.reduce((a, b) => a + b, 0) || 1;
+    if (chC) chC.destroy();
+    chC = new Chart(cv('terr-comp'), {
+      type:'bar',
+      data:{labels, datasets:[{data:vals, backgroundColor:labels.map(l=>CORES[l]), borderRadius:3}]},
+      options:{...baseCfg(), indexAxis:'y', plugins:{...baseCfg().plugins, legend:{display:false},
+        tooltip:{...baseCfg().plugins.tooltip,
+          callbacks:{label:x=>` ${fmt(x.parsed.x)} ha (${fmt1(100*x.parsed.x/tot)}%)`}}}}
+    });
+    const anos = Object.keys(u.anos).map(Number).sort((a,b)=>a-b);
+    if (chE) chE.destroy();
+    chE = new Chart(cv('terr-evo'), {
+      type:'line',
+      data:{labels:anos, datasets:labels.map(l=>({label:l, data:anos.map(a=>grupoHa(u,a,GRP[l])),
+        borderColor:CORES[l], backgroundColor:CORES[l]+'bb', fill:true, stack:'t',
+        borderWidth:1.5, pointRadius:0, tension:.15}))},
+      options: baseCfg(true)
+    });
+  }
+
+  nivelSel.addEventListener('change', () => { fillList(); render(); });
+  nomeIn.addEventListener('input', () => { fillAnos(); render(); });
+  anoSel.addEventListener('change', render);
+  try { TERR = await fetch('data/agg_territorio.json').then(r => { if (!r.ok) throw 0; return r.json(); }); }
+  catch(e){ TERR = null; }
+  fillList(); render();
 })();
 </script>
 </body>
