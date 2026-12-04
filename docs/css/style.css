@@ -283,3 +283,7 @@ tbody tr:hover{background:#f9fbfa}
 .home .kpis.compact{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media (max-width:980px){.home .kpis.compact{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+/* mapas anuais: altura fixa e proporcional */
+#map-uso-img,#map-vig-img{height:480px;width:100%;object-fit:contain;background:#fff}
+

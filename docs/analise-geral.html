@@ -38,7 +38,7 @@
     <div>
       <div class="eyebrow">Análise territorial</div>
       <h2>Cabeceiras do Pantanal — visão geral</h2>
-      <p>Uma única área de estudo, com recortes por município e bioma.</p>
+      <p>Uma única área de estudo, com recortes por município, estado e bioma.</p>
     </div>
   </div>
 
@@ -330,18 +330,22 @@ function findKey(obj, name){
 function recorteAgg(){
   if (state.mun){ const m = findKey(AGG?.municipios, state.mun); if (m) return m; }
   if (state.bio){ const b = findKey(AGG?.biomas, state.bio); if (b) return b; }
+  if (state.uf){ const u = findKey(AGG_UF?.ufs, state.uf); if (u) return {n_cars: u.n_cars, serie: u.serie}; }
   return AGG?.regiao || null;
 }
 function recorteUso(){
   if (state.mun){ const m = findKey(AGU?.municipios, state.mun); if (m) return m.composicao; }
   if (state.bio){ const b = findKey(AGU?.biomas, state.bio); if (b) return b.composicao; }
+  if (state.uf){ const u = findKey(AGG_UF?.ufs, state.uf); if (u) return u.composicao; }
   return null; // paisagem (REG)
 }
 function recorteGP(){
   if (state.mun){ const m = findKey(AGG?.ganho_perda?.municipios, state.mun); if (m) return m; }
   if (state.bio){ const b = findKey(AGG?.ganho_perda?.biomas, state.bio); if (b) return b; }
+  if (state.uf){ const u = findKey(AGG_UF?.ufs, state.uf); if (u) return u.ganho_perda; }
   return AGG?.ganho_perda?.regiao || null;
 }
+function semRecorte(){ return !(state.mun || state.bio || state.uf); }
 
 function anosReg(){ return Object.keys(REG.anos).map(Number).sort((a,b)=>a-b); }
 function anosVigor(){ return Object.keys(AM.anos).map(Number).sort((a,b)=>a-b); }
@@ -372,13 +376,13 @@ function kpis(){
   const baixo = s ? (s[y]?.baixo_ha ?? 0) : 0, medio = s ? (s[y]?.medio_ha ?? 0) : 0, alto = s ? (s[y]?.alto_ha ?? 0) : 0;
   const totV = baixo+medio+alto;
   const cards = [];
-  if (!state.mun && !state.bio) cards.push(['Área de estudo', fmt(KP.regiao_ha)+' ha']);
-  const escopo = state.mun ? ' em '+state.mun : (state.bio ? ' no bioma '+state.bio : '');
+  const escopo = state.mun ? ' em '+state.mun : (state.bio ? ' no bioma '+state.bio : (state.uf ? ' em '+state.uf : ''));
+  if (semRecorte()) cards.push(['Área de estudo', fmt(KP.regiao_ha)+' ha']);
   cards.push(['CARs ativos'+escopo, fmt(agg ? agg.n_cars : AM.n_cars)]);
-  if (!state.mun && !state.bio) cards.push([`Pastagem (${y}) — paisagem`, fmt(grupo('pastagem', y))+' ha']);
+  if (semRecorte()) cards.push([`Pastagem (${y}) — paisagem`, fmt(grupo('pastagem', y))+' ha']);
   cards.push([`Pastagem (${y}) — CARs ativos`, fmt(pastCar)+' ha']);
-  if (!state.mun && !state.bio) cards.push([`Vegetação nativa (${y}) — paisagem`, fmt(grupo('natural', y))+' ha']);
-  if (!state.mun && !state.bio) cards.push([`Agricultura (${y}) — paisagem`, fmt(grupo('agricultura', y))+' ha']);
+  if (semRecorte()) cards.push([`Vegetação nativa (${y}) — paisagem`, fmt(grupo('natural', y))+' ha']);
+  if (semRecorte()) cards.push([`Agricultura (${y}) — paisagem`, fmt(grupo('agricultura', y))+' ha']);
   cards.push(['Pasto em vigor baixo', totV ? fmt1(100*baixo/totV)+'%' : 'não aplicável']);
   $('kpis').innerHTML = cards.map(([l,v])=>`<div class="kpi"><div class="klabel">${l}</div><div class="num" style="font-size:22px;font-weight:650">${v}</div></div>`).join('');
 }
@@ -817,13 +821,13 @@ function mapas(){
 }
 
 function recorte(){
+  const nivelNome = {municipio:'Município', estado:'Estado', bioma:'Bioma'}[state.nivel] || 'Território';
   const partes = [];
-  partes.push(state.mun ? 'Município: '+state.mun : 'Todos os municípios');
-  partes.push(state.bio ? 'Bioma: '+state.bio : 'Todos os biomas');
-  partes.push(`Anos ${state.ano0}–${state.ano1}; referência ${state.ref}`);
-  partes.push((state.mun || state.bio)
-    ? 'indicadores sobre os CARs ativos do recorte (município de registro do imóvel)'
-    : 'indicadores de uso da paisagem + CARs ativos');
+  partes.push(`${nivelNome}: ${state.nome || 'todos'}`);
+  partes.push(`Anos ${state.ano0}–${state.ano1}`);
+  partes.push(semRecorte()
+    ? 'indicadores de uso da paisagem + CARs ativos'
+    : 'indicadores sobre os CARs ativos do recorte');
   $('recorte').textContent = 'Recorte ativo — ' + partes.join(' · ');
 }
 
@@ -838,24 +842,40 @@ function renderAll(){
 (async () => {
   await load();
   const anos = anosReg();
-  anos.forEach(y => { $('f-ano0').add(new Option(y,y)); $('f-ano1').add(new Option(y,y)); $('f-ref').add(new Option(y,y)); });
-  $('f-ano0').value = 1985; $('f-ano1').value = 2025; $('f-ref').value = 2020;
-  AM.municipios.forEach(m => $('f-mun').add(new Option(m.nome, m.nome)));
-  ['Cerrado','Amazônia','Pantanal'].forEach(b => $('f-bio').add(new Option(b, b)));
+  anos.forEach(y => { $('f-ano0').add(new Option(y, y)); $('f-ano1').add(new Option(y, y)); });
+  $('f-ano0').value = 1985; $('f-ano1').value = 2025;
 
-  $('f-mun').addEventListener('change', e => { state.mun = e.target.value; renderAll(); recorte(); });
-  $('f-bio').addEventListener('change', e => { state.bio = e.target.value; renderAll(); recorte(); });
-  $('f-ano0').addEventListener('change', e => { state.ano0 = +e.target.value; recorte(); });
-  $('f-ano1').addEventListener('change', e => { state.ano1 = +e.target.value; recorte(); });
-  $('f-ref').addEventListener('change', e => { state.ref = +e.target.value; renderAll(); });
-  $('f-unit').addEventListener('change', e => { state.unit = e.target.value; renderAll(); });
+  function listaNomes(){
+    const nivel = $('f-nivel').value;
+    let ns = [];
+    if (nivel === 'municipio' && AGG?.municipios) ns = Object.keys(AGG.municipios).sort();
+    else if (nivel === 'estado' && AGG_UF?.ufs) ns = Object.keys(AGG_UF.ufs).sort();
+    else if (nivel === 'bioma' && AGG?.biomas) ns = Object.keys(AGG.biomas).sort();
+    const dl = $('f-nomes');
+    dl.innerHTML = '';
+    ns.forEach(n => { const o = document.createElement('option'); o.value = n; dl.appendChild(o); });
+    if (state.nome && !ns.includes(state.nome)) state.nome = '';
+    $('f-nome').value = state.nome;
+  }
+
+  function sincronizar(){
+    state.nivel = $('f-nivel').value;
+    state.nome = $('f-nome').value.trim();
+    state.mun = state.nivel === 'municipio' ? state.nome : '';
+    state.bio = state.nivel === 'bioma' ? state.nome : '';
+    state.uf = state.nivel === 'estado' ? state.nome : '';
+    state.ano0 = +$('f-ano0').value;
+    state.ano1 = +$('f-ano1').value;
+    state.ref = state.ano1;
+  }
+
+  $('f-nivel').addEventListener('change', () => { state.nome = ''; listaNomes(); sincronizar(); renderAll(); recorte(); });
+  $('f-nome').addEventListener('input', () => { sincronizar(); renderAll(); recorte(); });
+  $('f-ano0').addEventListener('change', () => { sincronizar(); recorte(); });
+  $('f-ano1').addEventListener('change', () => { sincronizar(); renderAll(); recorte(); });
   $('rank-metric').addEventListener('change', renderRanking);
-  $('f-clear').addEventListener('click', () => {
-    state.mun=''; state.bio=''; state.ano0=1985; state.ano1=2025; state.ref=2020; state.unit='ha';
-    $('f-mun').value=''; $('f-bio').value=''; $('f-ano0').value=1985; $('f-ano1').value=2025;
-    $('f-ref').value=2020; $('f-unit').value='ha'; renderAll(); recorte();
-  });
 
+  listaNomes(); sincronizar();
   renderAll(); recorte(); biomas(); mapas();
 })();
 
@@ -888,16 +908,15 @@ function renderAll(){
   }
   selIni.addEventListener('change', () => { fillFim(); renderTR(); });
   selFim.addEventListener('change', renderTR);
-  document.getElementById('f-mun').addEventListener('change', () => {
+  function reagirRecorte(){
     const novas = [...new Set(recorteTR().map(r=>r.ini))].sort((a,b)=>a-b);
     if (novas.length){ selIni.innerHTML=''; novas.forEach(y=>selIni.add(new Option(y,y))); selIni.value=novas[0]; fillFim(); }
     renderTR();
-  });
-  document.getElementById('f-bio').addEventListener('change', () => {
-    const novas = [...new Set(recorteTR().map(r=>r.ini))].sort((a,b)=>a-b);
-    if (novas.length){ selIni.innerHTML=''; novas.forEach(y=>selIni.add(new Option(y,y))); selIni.value=novas[0]; fillFim(); }
-    renderTR();
-  });
+  }
+  const fnome = document.getElementById('f-nome');
+  if (fnome) fnome.addEventListener('input', reagirRecorte);
+  const fnivel = document.getElementById('f-nivel');
+  if (fnivel) fnivel.addEventListener('change', reagirRecorte);
 
   function renderTR(){
     const ini = +selIni.value, fim = +selFim.value;
