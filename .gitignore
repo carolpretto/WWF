@@ -40,3 +40,6 @@ docs/downloads/*.csv
 !docs/downloads/*.zip
 !docs/downloads/*.xlsx
 
+
+# capturas e perfis de teste
+_shots/
