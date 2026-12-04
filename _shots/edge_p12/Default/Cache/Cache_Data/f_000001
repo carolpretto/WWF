@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta por CAR | Cabeceiras do Pantanal</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div class="mark" aria-hidden="true">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#cfe0d2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 20c3-6 4-9 9-15 5 6 6 9 9 15"/><path d="M7 20c2-4 3-5 5-8 2 3 3 4 5 8"/>
+    </svg>
+  </div>
+  <div>
+    <h1>Cabeceiras do Pantanal</h1>
+    <p>Monitoramento territorial da cobertura, uso da terra e vigor das pastagens</p>
+  </div>
+  <span class="tag">OBSERVATÓRIO TERRITORIAL</span>
+</header>
+<nav>
+  <a href="index.html" style="text-decoration:none">Início</a>
+  <a href="analise-geral.html" style="text-decoration:none">Análise geral</a>
+  <a href="car.html" class="active" style="text-decoration:none">Consulta por CAR</a>
+  <a href="downloads.html" style="text-decoration:none">Downloads</a>
+  <a href="metodologia.html" style="text-decoration:none">Metodologia</a>
+</nav>
+<main>
+  <div class="notice" role="note">
+    <span aria-hidden="true">⚠</span>
+    <span><strong>Limitações:</strong> o vigor vegetativo não é um diagnóstico de degradação — ele se
+      relaciona sobretudo a sinais de degradação biológica (exposição do solo), e plantas daninhas podem
+      manter o vigor alto. <a href="metodologia.html">Ver metodologia e limitações</a>.</span>
+  </div>
+
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Análise individual</div>
+      <h2>Consulta por CAR</h2>
+      <p>Busque pelo código completo ou pelas primeiras partes (ex.: <code>MT-5100300</code>). A análise usa a porção do imóvel dentro das cabeceiras.</p>
+    </div>
+  </div>
+
+  <section class="card carsearch">
+    <div class="filters" style="margin-bottom:0">
+      <div style="flex:1;min-width:280px">
+        <label class="searchlabel">Código do CAR</label>
+        <input type="text" id="q" placeholder="MT-0000000-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX" style="width:100%">
+      </div>
+      <div style="align-self:flex-end"><button class="btn primary" id="buscar">Buscar</button></div>
+    </div>
+    <div class="hint" id="msg" style="margin-top:8px"></div>
+    <div id="resultados"></div>
+  </section>
+
+  <section id="painel" style="display:none">
+    <div class="carbanner">
+      <div>
+        <div class="eyebrow">Imóvel rural ativo</div>
+        <h3 id="titulo" style="margin:4px 0">CAR</h3>
+        <div class="car-code" id="cod" style="font-size:12px;color:var(--muted)"></div>
+      </div>
+      <div class="sw" id="car-meta"></div>
+    </div>
+
+    <div class="kpis" id="car-kpis"></div>
+
+    <div class="grid2" style="margin-top:16px">
+      <section class="card">
+        <div class="cardhead"><h3>Pastagem no imóvel, por ano</h3><button class="btn" id="dl-pasto">PNG</button></div>
+        <div class="plot" id="c-pasto"></div>
+        <div class="footnote">Área de pastagem (classe 15) dentro do imóvel, em hectares.</div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+      <div class="cardhead"><h3>Vigor da pastagem, por ano</h3><button class="btn" id="dl-vigor">PNG</button></div>
+      <div class="plot" id="c-vigor"></div>
+      <div class="footnote">Classes baixo, médio e alto vigor (EVI/MODIS, 2000–2025). Vigor não é diagnóstico de degradação.</div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <div class="cardhead"><h3>Mapas anuais do imóvel</h3><span class="subtle">recorte dos mapas das cabeceiras, com o limite do CAR</span></div>
+      <div class="grid2">
+        <div>
+          <div class="filters" style="margin:0 0 8px">
+            <div><label>Uso e cobertura — ano</label><select id="car-uso-ano"></select></div>
+          </div>
+          <canvas id="car-uso-mapa" width="560" height="560" style="width:100%;max-width:520px;display:block;margin:0 auto;border-radius:8px;border:1px solid var(--line);background:#f9f9f9"></canvas>
+          <div class="barlegend" id="car-legenda-uso"></div>
+        </div>
+        <div>
+          <div class="filters" style="margin:0 0 8px">
+            <div><label>Vigor da pastagem — ano</label><select id="car-vig-ano"></select></div>
+          </div>
+          <canvas id="car-vig-mapa" width="560" height="560" style="width:100%;max-width:520px;display:block;margin:0 auto;border-radius:8px;border:1px solid var(--line);background:#f9f9f9"></canvas>
+          <div class="barlegend" id="car-legenda-vigor"></div>
+        </div>
+      </div>
+      <div class="footnote">Recorte de resolução de visualização (uso ~720 m/px; vigor 240 m/px) com o limite
+        do imóvel em preto. As estatísticas de 30 m estão nas planilhas por CAR.</div>
+    </section>
+
+    <div class="grid2" style="margin-top:16px">
+      <section class="card">
+        <div class="cardhead"><h3>Composição de uso do imóvel</h3><span class="subtle">anos-âncora</span></div>
+        <div class="plot" id="c-extra-comp"></div>
+        <div class="footnote">Hectares por grupo de uso nos anos 1985, 2000, 2010, 2015, 2020 e 2025.</div>
+      </section>
+      <section class="card">
+        <div class="cardhead"><h3>Conversões de pastagem</h3></div>
+        <div class="plot" id="c-extra-conv"></div>
+        <div class="footnote">Área total do imóvel que deixou a pastagem, por grupo de destino (1986–2025).</div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+      <div class="cardhead"><h3>Transições do imóvel (Sankey)</h3>
+        <div class="filters" style="margin:0">
+          <div><label>Par de anos</label><select id="tr-pair-car"></select></div>
+        </div>
+      </div>
+      <div id="tr-sankey-car" style="min-height:320px"></div>
+      <div class="footnote">Principais fluxos do imóvel entre os anos-âncora disponíveis.
+        Persistência estimada de baixo vigor: <span id="pers-car">—</span>.</div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <div class="cardhead"><h3>Contexto regional</h3><span class="subtle">mesmo ano e denominadores equivalentes</span></div>
+      <div class="plot" id="c-contexto"></div>
+      <div class="footnote" id="ctx-nota"></div>
+    </section>
+
+    <div class="actions" style="margin-top:14px">
+      <button class="btn" id="dl-csv">Baixar série do CAR (CSV)</button>
+      <a class="btn" href="downloads.html" style="text-decoration:none">Central de downloads</a>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+function cv(id){
+  const el = document.getElementById(id);
+  if (!el) return null;
+  if (el.tagName === 'CANVAS') return el;
+  let c = el.querySelector('canvas');
+  if (!c) { c = document.createElement('canvas'); el.appendChild(c); }
+  return c;
+}
+
+const fmt = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 0});
+const fmt1 = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
+const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+let IDX = null, AM = null, carAtual = null, chPasto=null, chVigor=null, chCtx=null;
+let MANM = null, imgCache = {};
+
+function baseCfg(){
+  return {responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+    plugins:{legend:{labels:{color:cssv('--muted'),boxWidth:11,boxHeight:11,usePointStyle:true}},
+      tooltip:{backgroundColor:'#fff',titleColor:cssv('--dark'),bodyColor:cssv('--dark'),borderColor:cssv('--line'),borderWidth:1,
+        callbacks:{label:x=>` ${x.dataset.label}: ${fmt1(x.parsed.y)} ha`}}},
+    scales:{x:{ticks:{color:cssv('--muted'),maxTicksLimit:12},grid:{display:false}},
+            y:{ticks:{color:cssv('--muted'),callback:v=>fmt1(v)},grid:{color:cssv('--line')}}}};
+}
+
+async function loadIndex(){
+  if (!IDX) IDX = await fetch('data/cars/index.json').then(r=>r.json());
+  return IDX;
+}
+
+async function buscar(){
+  const q = $('q').value.trim().toUpperCase();
+  $('msg').textContent = ''; $('resultados').innerHTML = ''; $('painel').style.display='none';
+  if (!q) { $('msg').textContent = 'Digite o código do CAR.'; return; }
+  const ix = await loadIndex();
+  const chave = Object.keys(ix.mapa).find(k => k === q) || Object.keys(ix.mapa).find(k => k.startsWith(q));
+  if (!chave) { $('msg').textContent = 'Nenhum CAR ativo encontrado com esse código. A base cobre os imóveis ativos com série estatística.'; return; }
+  const shard = ix.mapa[chave];
+  const data = await fetch(`data/cars/${shard}.json`).then(r=>r.json());
+  const car = data.cars.find(c => c.cod === chave) || data.cars[0];
+  const exAll = await fetch(`data/cars/extras/${shard}.json`).then(r=>r.json()).catch(()=>null);
+  mostrar(car, data.anos, ix, q, exAll ? exAll[car.cod] : null);
+}
+
+async function mostrar(car, anos, ix, q, ex){
+  carAtual = {car, anos};
+  $('painel').style.display = 'block';
+  history.replaceState(null, '', `?car=${encodeURIComponent(car.cod)}`);
+  $('titulo').textContent = 'Imóvel rural';
+  $('cod').textContent = car.cod;
+  $('car-meta').innerHTML = `<span class="pill">${car.municipio || '—'}</span>
+    <span class="pill">${car.status || '—'}</span>
+    <span class="pill">${fmt(car.area_ha)} ha</span>`;
+
+  const i2020 = anos.indexOf(2020);
+  const pasto2020 = car.p[i2020] ?? 0;
+  const pctPasto = car.area_ha ? 100*pasto2020/car.area_ha : 0;
+  const iu = anos.length-1;
+  const b = car.v1[iu], m = car.v2[iu], a = car.v3[iu], tv = (b+m+a)||1;
+  $('car-kpis').innerHTML = [
+    ['Área do imóvel (cadastro)', `${fmt(car.area_ha)} ha`],
+    ['Pasto em 2020', `${fmt(pasto2020)} ha`],
+    ['% do imóvel em pasto (2020)', `${fmt1(pctPasto)}%`],
+    [`Vigor ${anos[iu]}: baixo/médio/alto`, `${Math.round(100*b/tv)} / ${Math.round(100*m/tv)} / ${Math.round(100*a/tv)}%`]
+  ].map(([l,v])=>`<div class="kpi"><div class="klabel">${l}</div><div class="num" style="font-size:20px;font-weight:650">${v}</div></div>`).join('');
+
+  if (chPasto) chPasto.destroy();
+  chPasto = new Chart(cv('c-pasto'), {
+    type:'line',
+    data:{labels:anos, datasets:[{label:'Pastagem', data:car.p, borderColor:'#257de0', borderWidth:2, pointRadius:0, tension:.2}]},
+    options:{...baseCfg(), plugins:{...baseCfg().plugins, legend:{display:false}}}
+  });
+  if (chVigor) chVigor.destroy();
+  chVigor = new Chart(cv('c-vigor'), {
+    type:'line',
+    data:{labels:anos, datasets:[
+      {label:'Baixo', data:car.v1, borderColor:'#fa6970', backgroundColor:'#fa697099', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
+      {label:'Médio', data:car.v2, borderColor:'#e29a52', backgroundColor:'#f7b47e99', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
+      {label:'Alto', data:car.v3, borderColor:'#44b160', backgroundColor:'#44b16099', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15}]},
+    options:{...baseCfg(), scales:{...baseCfg().scales, y:{...baseCfg().scales.y, stacked:true}}}
+  });
+
+  await contexto(car, anos, iu);
+  renderCarExtras(car, ex);
+  renderCarMaps(car, ex);
+  if (q && IDX && !Object.keys(IDX.mapa).includes(q)) {
+    const achados = Object.keys(IDX.mapa).filter(k=>k.startsWith(q)).slice(0,10);
+    if (achados.length > 1) $('msg').textContent = `Códigos começando com "${q}": ${achados.length} — exibindo o primeiro.`;
+  }
+}
+
+async function contexto(car, anos, iu){
+  if (!AM) AM = await fetch('data/car_amostra.json').then(r=>r.json());
+  const mun = AM.municipios.find(m => m.nome === car.municipio);
+  const series = [];
+  const tot = (arr) => arr;
+  // CAR (último ano)
+  const cB = car.v1[iu], cM = car.v2[iu], cA = car.v3[iu];
+  const labels = [];
+  const baixo = [], medio = [], alto = [];
+  const push = (nome, b, m, a) => {
+    const t = (b+m+a)||1;
+    labels.push(nome); baixo.push(100*b/t); medio.push(100*m/t); alto.push(100*a/t);
+  };
+  push('Imóvel', cB, cM, cA);
+  if (mun && mun.serie[String(anos[iu])]) {
+    const s = mun.serie[String(anos[iu])];
+    push(mun.nome, s.baixo_ha, s.medio_ha, s.alto_ha);
+  }
+  push('Cabeceiras (CARs ativos)', AM.anos[String(anos[iu])].baixo_ha, AM.anos[String(anos[iu])].medio_ha, AM.anos[String(anos[iu])].alto_ha);
+  if (chCtx) chCtx.destroy();
+  chCtx = new Chart(cv('c-contexto'), {
+    type:'bar',
+    data:{labels, datasets:[
+      {label:'Baixo', data:baixo, backgroundColor:'#fa6970'},
+      {label:'Médio', data:medio, backgroundColor:'#f7b47e'},
+      {label:'Alto', data:alto, backgroundColor:'#44b160'}]},
+    options:{...baseCfg(), scales:{...baseCfg().scales,
+      y:{...baseCfg().scales.y, stacked:true, max:100, ticks:{callback:v=>v+'%'}}}}
+  });
+  $('ctx-nota').textContent = `Comparação em ${anos[iu]}: distribuição percentual do vigor da pastagem com classificação válida. ` +
+    `Referências: município e conjunto dos CARs ativos das cabeceiras.`;
+}
+
+function desenharMapa(car){
+  const cv = $('mapa'), ctx = cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+  if (!car.g || car.g.length < 3) {
+    ctx.fillStyle = cssv('--muted'); ctx.font='20px system-ui'; ctx.fillText('Geometria não disponível', 20, 40); return;
+  }
+  const xs = car.g.map(p=>p[0]), ys = car.g.map(p=>p[1]);
+  const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  const span = Math.max(x1-x0, y1-y0) || 1e-6;
+  const pad=40, s=(Math.min(cv.width,cv.height)-2*pad)/span;
+  const ox=(cv.width-span*s)/2, oy=(cv.height-span*s)/2;
+  ctx.beginPath();
+  car.g.forEach(([x,y], i) => {
+    const px = ox + (x-x0)*s + (span-(x1-x0))*s/2;
+    const py = oy + (span-(y1-y0))*s/2 + (y1-y)*s;
+    i ? ctx.lineTo(px,py) : ctx.moveTo(px,py);
+  });
+  ctx.closePath();
+  ctx.fillStyle = '#257de033'; ctx.strokeStyle = '#257de0'; ctx.lineWidth = 3;
+  ctx.fill(); ctx.stroke();
+  const km = span * 111.32;
+  ctx.fillStyle = cssv('--muted'); ctx.font='18px system-ui';
+  ctx.fillText(`extensão ≈ ${fmt1(km)} km`, 20, cv.height-18);
+  $('mapa-legenda').textContent = `Limite simplificado (aprox. ${fmt1(km)} km de extensão).`;
+}
+
+async function loadManifestMaps(){
+  if (!MANM){
+    try { MANM = await fetch('img/mapas/manifest.json').then(r => { if(!r.ok) throw 0; return r.json(); }); }
+    catch(e){ MANM = {uso: [], vigor: []}; }
+  }
+  return MANM;
+}
+
+function legendasCar(){
+  const LU = [['#edde8e','Pastagem'],['#1f8d49','Floresta'],['#7dc975','Savana'],['#d6bc74','Campo'],
+              ['#ffefc3','Mosaico'],['#f2a600','Soja/Lavouras'],['#519799','Campo alagado'],
+              ['#4178c5','Água'],['#d6271e','Urbano']];
+  document.getElementById('car-legenda-uso').innerHTML =
+    LU.map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('');
+  document.getElementById('car-legenda-vigor').innerHTML =
+    [['#fa6970','Baixo'],['#f7b47e','Médio'],['#44b160','Alto'],['#e8e8e8','Não pastagem']]
+    .map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('');
+}
+
+async function renderCarMaps(car, ex){
+  const man = await loadManifestMaps();
+  legendasCar();
+  const uSel = document.getElementById('car-uso-ano'), vSel = document.getElementById('car-vig-ano');
+  uSel.innerHTML = ''; (man.uso || []).forEach(y => uSel.add(new Option(y, y)));
+  vSel.innerHTML = ''; (man.vigor || []).forEach(y => vSel.add(new Option(y, y)));
+  if (man.uso?.length) uSel.value = man.uso[man.uso.length-1];
+  if (man.vigor?.length) vSel.value = man.vigor[man.vigor.length-1];
+  uSel.onchange = () => drawCarCrop('car-uso-mapa', 'uso', +uSel.value, {b24: ex?.ub, b8: ex?.ub8}, car);
+  vSel.onchange = () => drawCarCrop('car-vig-mapa', 'vigor', +vSel.value, {b8: ex?.vb}, car);
+  if (ex && (ex.ub || ex.ub8)) drawCarCrop('car-uso-mapa', 'uso', +uSel.value, {b24: ex.ub, b8: ex.ub8}, car);
+  else placeholderMapa('car-uso-mapa');
+  if (ex && ex.vb) drawCarCrop('car-vig-mapa', 'vigor', +vSel.value, {b8: ex.vb}, car);
+  else placeholderMapa('car-vig-mapa');
+}
+
+function placeholderMapa(id){
+  const cv = document.getElementById(id), ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#666'; ctx.font = '16px system-ui';
+  ctx.fillText('Recorte indisponível para este imóvel', 14, 30);
+}
+
+function drawCarCrop(canvasId, prefix, year, boxes, car){
+  const cv = document.getElementById(canvasId), ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#f9f9f9'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const url = `img/mapas/${prefix}_${year}.png`;
+  const draw = (img) => {
+    const wide = img.naturalWidth > 1500;
+    let bb = wide ? boxes.b8 : boxes.b24;
+    if (!bb) bb = boxes.b24 || boxes.b8;
+    if (!bb || bb.length < 4){ placeholderMapa(canvasId); return; }
+    const x0 = bb[0], y0 = bb[1], x1 = bb[2], y1 = bb[3];
+    const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+    const sc = Math.min(cv.width / w, cv.height / h);
+    const dw = w * sc, dh = h * sc;
+    const dx = (cv.width - dw) / 2, dy = (cv.height - dh) / 2;
+
+    let path = null;
+    if (car.g && car.g.length > 2){
+      const xs = car.g.map(p => p[0]), ys = car.g.map(p => p[1]);
+      const px0 = Math.min(...xs), px1 = Math.max(...xs), py0 = Math.min(...ys), py1 = Math.max(...ys);
+      const mx = (x) => dx + (x - px0) / ((px1 - px0) || 1) * dw;
+      const my = (y) => dy + (py1 - y) / ((py1 - py0) || 1) * dh;
+      path = new Path2D();
+      car.g.forEach(([x, y], i) => i ? path.lineTo(mx(x), my(y)) : path.moveTo(mx(x), my(y)));
+      path.closePath();
+    }
+
+    ctx.save();
+    if (path) ctx.clip(path);
+    ctx.imageSmoothingEnabled = wide;
+    ctx.drawImage(img, x0, y0, w, h, dx, dy, dw, dh);
+    ctx.restore();
+    if (path){ ctx.strokeStyle = '#000'; ctx.lineWidth = 1.6; ctx.stroke(path); }
+  };
+  if (imgCache[url] && imgCache[url].complete && imgCache[url].naturalWidth) draw(imgCache[url]);
+  else {
+    const im = new Image();
+    im.onload = () => { imgCache[url] = im; draw(im); };
+    im.onerror = () => {
+      ctx.fillStyle = '#666'; ctx.font = '14px system-ui';
+      ctx.fillText('Imagem indisponível para este ano', 14, 30);
+    };
+    im.src = url;
+  }
+}
+
+const GR = {pastagem:'Pastagem', soja:'Soja', outras_culturas:'Outras culturas',
+  silvicultura:'Silvicultura', mosaico:'Mosaico', vegetacao_nativa:'Veg. nativa',
+  demais:'Demais', nao_obs:'Sem classificação'};
+const GRC = {pastagem:'#edde8e', soja:'#f2a600', outras_culturas:'#d5a6bd',
+  silvicultura:'#7a5900', mosaico:'#ffefc3', vegetacao_nativa:'#1f8d49',
+  demais:'#d6271e', nao_obs:'#c9cfc9'};
+const ANCH = [1985, 2000, 2010, 2015, 2020, 2025];
+let chComp = null, chConv = null;
+
+function renderCarExtras(car, ex){
+  // composição
+  const compEl = cv('c-extra-comp');
+  if (chComp) chComp.destroy();
+  if (ex && ex.comp){
+    chComp = new Chart(compEl, {
+      type:'bar',
+      data:{labels: ANCH, datasets: Object.keys(GR).map(g => ({
+        label: GR[g], data: ANCH.map((y,i)=> (ex.comp[g]||[])[i] || 0),
+        backgroundColor: GRC[g], stack:'c'})).filter(d=>d.data.some(v=>v>0))},
+      options:{...baseCfg(), plugins:{...baseCfg().plugins, legend:{labels:{color:cssv('--muted'),boxWidth:10,boxHeight:10}}},
+        scales:{...baseCfg().scales, y:{...baseCfg().scales.y, stacked:true}, x:{...baseCfg().scales.x, stacked:true}}}
+    });
+  } else { compEl.innerHTML = '<div class="empty">Sem composição disponível.</div>'; }
+
+  // conversões
+  const convEl = cv('c-extra-conv');
+  if (chConv) chConv.destroy();
+  if (ex && ex.conv && Object.keys(ex.conv).length){
+    const ks = Object.keys(ex.conv);
+    chConv = new Chart(convEl, {
+      type:'bar',
+      data:{labels: ks.map(k=>GR[k]||k), datasets:[{data: ks.map(k=>ex.conv[k]),
+        backgroundColor: ks.map(k=>GRC[k]||'#999'), borderRadius:3}]},
+      options:{...baseCfg(), indexAxis:'y',
+        plugins:{...baseCfg().plugins, legend:{display:false}},
+        scales:{
+          x:{ticks:{color:cssv('--muted'), callback:v=>fmt1(v)}, grid:{color:cssv('--line')}},
+          y:{ticks:{color:cssv('--muted')}, grid:{display:false}}
+        }}
+    });
+  } else { convEl.innerHTML = '<div class="empty">Sem conversões registradas no período.</div>'; }
+
+  // persistência
+  $('pers-car').textContent = (ex && ex.pers != null)
+    ? `${fmt1(ex.pers)}% da área de pastagem com vigor válido na série 2000–2025`
+    : 'não disponível';
+
+  // Sankey
+  const sel = $('tr-pair-car');
+  sel.innerHTML = '';
+  const pairs = ex && ex.tr ? [...new Set(ex.tr.map(t=>`${t.i}-${t.f}`))] : [];
+  pairs.sort();
+  pairs.forEach(p => sel.add(new Option(p.replace('-', ' → '), p)));
+  sel.onchange = () => drawCarSankey(ex, sel.value);
+  if (pairs.length) drawCarSankey(ex, sel.value);
+  else $('tr-sankey-car').innerHTML = '<div class="empty">Sem transições disponíveis para este imóvel.</div>';
+}
+
+function drawCarSankey(ex, pair){
+  const [i, f] = pair.split('-').map(Number);
+  const rows = (ex.tr || []).filter(t => t.i === i && t.f === f && t.de !== t.para && t.ha > 0);
+  if (!rows.length){ $('tr-sankey-car').innerHTML = '<div class="empty">Sem fluxos no par selecionado.</div>'; return; }
+  const nodes = [...new Set(rows.flatMap(r=>[r.de, r.para]))];
+  const idx = g => nodes.indexOf(g);
+  Plotly.newPlot('tr-sankey-car', [{
+    type:'sankey', orientation:'h',
+    node:{label:nodes.map(n=>GR[n]||n), color:nodes.map(n=>GRC[n]||'#999'), pad:12, thickness:14,
+          line:{color:'#fff', width:1}},
+    link:{source:rows.map(r=>idx(r.de)), target:rows.map(r=>idx(r.para)),
+          value:rows.map(r=>r.ha), label:rows.map(r=>fmt(r.ha)+' ha'),
+          color:'rgba(23,73,62,0.22)'}
+  }], {margin:{l:8,r:8,t:8,b:8}, font:{family:'Segoe UI, system-ui', size:11, color:'#172e29'},
+      paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)'}, {displayModeBar:false, responsive:true});
+}
+
+function baixar(src, nome){
+  const url = src.toBase64Image ? src.toBase64Image() : src.toDataURL('image/png');
+  const a=document.createElement('a'); a.href=url; a.download=nome; a.click();
+}
+
+$('buscar').addEventListener('click', buscar);
+$('q').addEventListener('keydown', e => { if (e.key==='Enter') buscar(); });
+$('dl-pasto').addEventListener('click', ()=> chPasto && baixar(chPasto,'grafico_pastagem_'+carAtual.car.cod+'.png'));
+$('dl-vigor').addEventListener('click', ()=> chVigor && baixar(chVigor,'grafico_vigor_'+carAtual.car.cod+'.png'));
+$('dl-csv').addEventListener('click', ()=>{
+  if (!carAtual) return;
+  const {car, anos} = carAtual;
+  let csv='ano,pasto_ha,baixo_ha,medio_ha,alto_ha\n';
+  anos.forEach((y,i)=> csv += `${y},${car.p[i]},${car.v1[i]},${car.v2[i]},${car.v3[i]}\n`);
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='serie_'+car.cod+'.csv'; a.click();
+});
+
+// deep link ?car=... ou um imóvel de exemplo aberto por padrão
+(async () => {
+  const param = new URLSearchParams(location.search).get('car');
+  if (param) { $('q').value = param.toUpperCase(); await buscar(); return; }
+  const PADRAO = 'MT-5107800-FF4022F412324A40BA0347C1170A7624'; // Santo Antônio de Leverger (~11 mil ha)
+  try {
+    const ix = await loadIndex();
+    const cod = ix.mapa[PADRAO] ? PADRAO : Object.keys(ix.mapa)[0];
+    $('q').value = cod;
+    await buscar();
+    $('msg').textContent = 'Exibindo um imóvel de exemplo. Digite outro código para consultar um CAR específico.';
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
