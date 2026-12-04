@@ -50,9 +50,11 @@
     </div>
     <div class="grid2" style="margin-top:0">
       <div><img id="map-uso-img" alt="Mapa de uso e cobertura por ano" style="width:100%;border-radius:8px;border:1px solid var(--line)">
-        <div class="barlegend" id="legenda-uso"></div></div>
+        <div class="barlegend" id="legenda-uso"></div>
+        <div class="vals" id="val-uso"></div></div>
       <div><img id="map-vig-img" alt="Mapa de vigor por ano" style="width:100%;border-radius:8px;border:1px solid var(--line)">
-        <div class="barlegend" id="legenda-vigor"></div></div>
+        <div class="barlegend" id="legenda-vigor"></div>
+        <div class="vals" id="val-vigor"></div></div>
     </div>
     <div class="footnote">Os mapas mostram sempre a área completa das cabeceiras. Use os filtros abaixo
       para escolher o recorte dos indicadores.</div>
@@ -513,15 +515,30 @@ function biomas(){
 
 function mapas(){
   if (!MAN) return;
-  const wire = (rId, iId, lId, years, prefix) => {
+  const wire = (rId, iId, lId, years, prefix, onYear) => {
     if (!years?.length) return;
     const r = $(rId), img = $(iId), lab = $(lId);
     r.min = 0; r.max = years.length-1; r.value = years.length-1;
-    const upd = () => { const y = years[+r.value]; img.src = `img/mapas/${prefix}_${y}.png`; lab.textContent = y; };
+    const upd = () => { const y = years[+r.value]; img.src = `img/mapas/${prefix}_${y}.png`; lab.textContent = y; if (onYear) onYear(y); };
     r.addEventListener('input', upd); upd();
   };
-  wire('map-uso-ano','map-uso-img','map-uso-label', MAN.uso, 'uso');
-  wire('map-vig-ano','map-vig-img','map-vig-label', MAN.vigor, 'vigor');
+  function valsUso(y){
+    const g = REG.anos[y]?.grupos;
+    if (!g){ $('val-uso').textContent = ''; return; }
+    $('val-uso').innerHTML = [['#edde8e','Pastagem',g.pastagem],['#1f8d49','Veg. nativa',g.natural],
+      ['#f2a600','Agricultura',g.agricultura],['#ffefc3','Mosaico',g.mosaico]]
+      .map(([c,l,v])=>`<span><i style="background:${c}"></i>${l}: <b>${fmt(v)}</b> ha</span>`).join('');
+  }
+  function valsVigor(y){
+    const s = (AGG?.regiao?.serie?.[String(y)]) || (AM?.anos?.[String(y)]);
+    if (!s){ $('val-vigor').innerHTML = '<span>Vigor disponível a partir de 2000.</span>'; return; }
+    const b=s.baixo_ha||0, m=s.medio_ha||0, a=s.alto_ha||0, t=(b+m+a)||1;
+    $('val-vigor').innerHTML = [['#fa6970','Baixo',b],['#f7b47e','Médio',m],['#44b160','Alto',a]]
+      .map(([c,l,v])=>`<span><i style="background:${c}"></i>${l}: <b>${fmt(v)}</b> ha (${fmt1(100*v/t)}%)</span>`).join('')
+      + `<span>total: <b>${fmt(t)}</b> ha</span>`;
+  }
+  wire('map-uso-ano','map-uso-img','map-uso-label', MAN.uso, 'uso', valsUso);
+  wire('map-vig-ano','map-vig-img','map-vig-label', MAN.vigor, 'vigor', valsVigor);
   const LU = [['#edde8e','Pastagem'],['#1f8d49','Floresta'],['#7dc975','Savana'],['#d6bc74','Campo'],
               ['#ffefc3','Mosaico'],['#f2a600','Soja/Lavouras'],['#519799','Campo alagado'],['#4178c5','Água'],['#d6271e','Urbano']];
   $('legenda-uso').innerHTML = LU.map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('');
