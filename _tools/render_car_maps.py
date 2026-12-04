@@ -50,10 +50,12 @@ reg_parts = reg_geom.geoms if reg_geom.geom_type == 'MultiPolygon' else [reg_geo
 def polys_of(g):
     return list(g.geoms) if g.geom_type == 'MultiPolygon' else [g]
 
-RAMP = LinearSegmentedColormap.from_list('vigor_baixo',
+RAMP_VIG = LinearSegmentedColormap.from_list('vigor_baixo',
     ['#fde2e3', '#fbb9bd', '#fa8e94', '#fa6970', '#d94f57', '#b23b44', '#8a2a33'])
+RAMP_PASTO = LinearSegmentedColormap.from_list('azul',
+    ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'])
 
-def choropleth(values, title, fname, vmin, vmax, cbar_label, is_pct=True):
+def choropleth(values, title, fname, vmin, vmax, cbar_label, ramp, is_pct=True):
     fig, ax = plt.subplots(figsize=(9, 9), dpi=150)
     norm = Normalize(vmin=vmin, vmax=vmax)
     polys, cols = [], []
@@ -61,7 +63,7 @@ def choropleth(values, title, fname, vmin, vmax, cbar_label, is_pct=True):
         if v is None or (isinstance(v, float) and np.isnan(v)):
             c = '#d9d9d9'
         else:
-            c = RAMP(norm(v))
+            c = ramp(norm(v))
         for p in polys_of(g):
             polys.append(np.asarray(p.exterior.coords))
             cols.append(c)
@@ -71,7 +73,7 @@ def choropleth(values, title, fname, vmin, vmax, cbar_label, is_pct=True):
         ax.plot(rx, ry, color='#191919', linewidth=1.2)
     ax.set_aspect('equal'); ax.axis('off')
     ax.set_title(title, fontsize=10)
-    sm = ScalarMappable(norm=norm, cmap=RAMP); sm.set_array([])
+    sm = ScalarMappable(norm=norm, cmap=ramp); sm.set_array([])
     cb = fig.colorbar(sm, ax=ax, orientation='horizontal', fraction=0.04, pad=0.02)
     cb.set_label(cbar_label, fontsize=8)
     cb.ax.tick_params(labelsize=7)
@@ -85,7 +87,7 @@ v = sub['vbaixo_pct'].values.astype(float)
 ok = ~np.isnan(v) & (sub['pasto'].values > 0)
 if ok.any():
     choropleth(v, f'Pastagem em vigor baixo (% da área de pasto) — {Y}', 'car_vigor_baixo.png',
-               0, 100, '% do pasto em vigor baixo')
+               0, 100, '% do pasto em vigor baixo', RAMP_VIG)
 
 # 2) pasto por CAR (escala log para leitura)
 p = sub['pasto'].values.astype(float)
@@ -93,5 +95,5 @@ p_ok = np.where(p > 0.5, p, np.nan)
 if np.isfinite(p_ok).any():
     vmin, vmax = 1, float(np.nanpercentile(p_ok, 99))
     choropleth(p_ok, f'Área de pastagem por imóvel (ha) — {Y}', 'car_pasto.png',
-               vmin, vmax, 'hectares de pastagem (escala limitada ao percentil 99)')
+               vmin, vmax, 'hectares de pastagem (escala limitada ao percentil 99)', RAMP_PASTO)
 print('CONCLUIDO')
