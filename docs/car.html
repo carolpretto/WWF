@@ -85,6 +85,30 @@
       <div class="footnote">Classes baixo, médio e alto vigor (EVI/MODIS, 2000–2025). Vigor não é diagnóstico de degradação.</div>
     </section>
 
+    <div class="grid2" style="margin-top:16px">
+      <section class="card">
+        <div class="cardhead"><h3>Composição de uso do imóvel</h3><span class="subtle">anos-âncora</span></div>
+        <div class="plot" id="c-extra-comp"></div>
+        <div class="footnote">Hectares por grupo de uso nos anos 1985, 2000, 2010, 2015, 2020 e 2025.</div>
+      </section>
+      <section class="card">
+        <div class="cardhead"><h3>Conversões de pastagem</h3></div>
+        <div class="plot" id="c-extra-conv"></div>
+        <div class="footnote">Área total do imóvel que deixou a pastagem, por grupo de destino (1986–2025).</div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+      <div class="cardhead"><h3>Transições do imóvel (Sankey)</h3>
+        <div class="filters" style="margin:0">
+          <div><label>Par de anos</label><select id="tr-pair-car"></select></div>
+        </div>
+      </div>
+      <div id="tr-sankey-car" style="min-height:320px"></div>
+      <div class="footnote">Principais fluxos do imóvel entre os anos-âncora disponíveis.
+        Persistência estimada de baixo vigor: <span id="pers-car">—</span>.</div>
+    </section>
+
     <section class="card" style="margin-top:16px">
       <div class="cardhead"><h3>Contexto regional</h3><span class="subtle">mesmo ano e denominadores equivalentes</span></div>
       <div class="plot" id="c-contexto"></div>
@@ -99,6 +123,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const fmt = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 0});
@@ -131,10 +156,11 @@ async function buscar(){
   const shard = ix.mapa[chave];
   const data = await fetch(`data/cars/${shard}.json`).then(r=>r.json());
   const car = data.cars.find(c => c.cod === chave) || data.cars[0];
-  mostrar(car, data.anos, ix, q);
+  const exAll = await fetch(`data/cars/extras/${shard}.json`).then(r=>r.json()).catch(()=>null);
+  mostrar(car, data.anos, ix, q, exAll ? exAll[car.cod] : null);
 }
 
-async function mostrar(car, anos, ix, q){
+async function mostrar(car, anos, ix, q, ex){
   carAtual = {car, anos};
   $('painel').style.display = 'block';
   history.replaceState(null, '', `?car=${encodeURIComponent(car.cod)}`);
@@ -174,6 +200,7 @@ async function mostrar(car, anos, ix, q){
 
   await contexto(car, anos, iu);
   desenharMapa(car);
+  renderCarExtras(car, ex);
   if (q && IDX && !Object.keys(IDX.mapa).includes(q)) {
     const achados = Object.keys(IDX.mapa).filter(k=>k.startsWith(q)).slice(0,10);
     if (achados.length > 1) $('msg').textContent = `Códigos começando com "${q}": ${achados.length} — exibindo o primeiro.`;
@@ -237,6 +264,76 @@ function desenharMapa(car){
   ctx.fillStyle = cssv('--muted'); ctx.font='18px system-ui';
   ctx.fillText(`extensão ≈ ${fmt1(km)} km`, 20, cv.height-18);
   $('mapa-legenda').textContent = `Limite simplificado (aprox. ${fmt1(km)} km de extensão).`;
+}
+
+const GR = {pastagem:'Pastagem', soja:'Soja', outras_culturas:'Outras culturas',
+  silvicultura:'Silvicultura', mosaico:'Mosaico', vegetacao_nativa:'Veg. nativa',
+  demais:'Demais', nao_obs:'Sem classificação'};
+const GRC = {pastagem:'#edde8e', soja:'#f2a600', outras_culturas:'#d5a6bd',
+  silvicultura:'#7a5900', mosaico:'#ffefc3', vegetacao_nativa:'#1f8d49',
+  demais:'#d6271e', nao_obs:'#c9cfc9'};
+const ANCH = [1985, 2000, 2010, 2015, 2020, 2025];
+let chComp = null, chConv = null;
+
+function renderCarExtras(car, ex){
+  // composição
+  const compEl = $('c-extra-comp');
+  if (chComp) chComp.destroy();
+  if (ex && ex.comp){
+    chComp = new Chart(compEl, {
+      type:'bar',
+      data:{labels: ANCH, datasets: Object.keys(GR).map(g => ({
+        label: GR[g], data: ANCH.map((y,i)=> (ex.comp[g]||[])[i] || 0),
+        backgroundColor: GRC[g], stack:'c'})).filter(d=>d.data.some(v=>v>0))},
+      options:{...baseCfg(), plugins:{...baseCfg().plugins, legend:{labels:{color:cssv('--muted'),boxWidth:10,boxHeight:10}}},
+        scales:{...baseCfg().scales, y:{...baseCfg().scales.y, stacked:true}, x:{...baseCfg().scales.x, stacked:true}}}
+    });
+  } else { compEl.innerHTML = '<div class="empty">Sem composição disponível.</div>'; }
+
+  // conversões
+  const convEl = $('c-extra-conv');
+  if (chConv) chConv.destroy();
+  if (ex && ex.conv && Object.keys(ex.conv).length){
+    const ks = Object.keys(ex.conv);
+    chConv = new Chart(convEl, {
+      type:'bar',
+      data:{labels: ks.map(k=>GR[k]||k), datasets:[{data: ks.map(k=>ex.conv[k]),
+        backgroundColor: ks.map(k=>GRC[k]||'#999'), borderRadius:3}]},
+      options:{...baseCfg(), indexAxis:'y', plugins:{...baseCfg().plugins, legend:{display:false}}}
+    });
+  } else { convEl.innerHTML = '<div class="empty">Sem conversões registradas no período.</div>'; }
+
+  // persistência
+  $('pers-car').textContent = (ex && ex.pers != null)
+    ? `${fmt1(ex.pers)}% da área de pastagem com vigor válido na série 2000–2025`
+    : 'não disponível';
+
+  // Sankey
+  const sel = $('tr-pair-car');
+  sel.innerHTML = '';
+  const pairs = ex && ex.tr ? [...new Set(ex.tr.map(t=>`${t.i}-${t.f}`))] : [];
+  pairs.sort();
+  pairs.forEach(p => sel.add(new Option(p.replace('-', ' → '), p)));
+  sel.onchange = () => drawCarSankey(ex, sel.value);
+  if (pairs.length) drawCarSankey(ex, sel.value);
+  else $('tr-sankey-car').innerHTML = '<div class="empty">Sem transições disponíveis para este imóvel.</div>';
+}
+
+function drawCarSankey(ex, pair){
+  const [i, f] = pair.split('-').map(Number);
+  const rows = (ex.tr || []).filter(t => t.i === i && t.f === f && t.de !== t.para && t.ha > 0);
+  if (!rows.length){ $('tr-sankey-car').innerHTML = '<div class="empty">Sem fluxos no par selecionado.</div>'; return; }
+  const nodes = [...new Set(rows.flatMap(r=>[r.de, r.para]))];
+  const idx = g => nodes.indexOf(g);
+  Plotly.newPlot('tr-sankey-car', [{
+    type:'sankey', orientation:'h',
+    node:{label:nodes.map(n=>GR[n]||n), color:nodes.map(n=>GRC[n]||'#999'), pad:12, thickness:14,
+          line:{color:'#fff', width:1}},
+    link:{source:rows.map(r=>idx(r.de)), target:rows.map(r=>idx(r.para)),
+          value:rows.map(r=>r.ha), label:rows.map(r=>fmt(r.ha)+' ha'),
+          color:'rgba(23,73,62,0.22)'}
+  }], {margin:{l:8,r:8,t:8,b:8}, font:{family:'Segoe UI, system-ui', size:11, color:'#172e29'},
+      paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)'}, {displayModeBar:false, responsive:true});
 }
 
 function baixar(src, nome){
