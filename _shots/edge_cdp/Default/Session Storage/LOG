@@ -1,2 +1,3 @@
-2026/12/04-10:30:07.439 1068 Creating DB C:\Users\anaca\Desktop\WWF\_shots\edge_cdp\Default\Session Storage since it was missing.
-2026/12/04-10:30:07.474 1068 Reusing MANIFEST C:\Users\anaca\Desktop\WWF\_shots\edge_cdp\Default\Session Storage/MANIFEST-000001
+2026/12/04-10:57:26.958 3358 Reusing MANIFEST C:\Users\anaca\Desktop\WWF\_shots\edge_cdp\Default\Session Storage/MANIFEST-000001
+2026/12/04-10:57:26.967 3358 Recovering log #3
+2026/12/04-10:57:26.972 3358 Reusing old log C:\Users\anaca\Desktop\WWF\_shots\edge_cdp\Default\Session Storage/000003.log 

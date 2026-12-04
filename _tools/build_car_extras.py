@@ -95,9 +95,10 @@ for cod, lp in pers.items():
     if pd.notna(lp):
         put(cod, 'pers', round(float(lp), 1))
 
-# recortes nos mapas anuais (uso 986x1256 px; vigor 2959x3768 px)
+# recortes nos mapas anuais (uso 986x1256 px @720m; uso8 2959x3768 @240m; vigor 2959x3768)
 for cod, b in bounds.items():
     put(cod, 'ub', px_bbox(b, 24, 986, 1256))
+    put(cod, 'ub8', px_bbox(b, 8, 2959, 3768))
     put(cod, 'vb', px_bbox(b, 8, 2959, 3768))
 
 print('CARs com extras:', len(extras))

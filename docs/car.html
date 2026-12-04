@@ -72,11 +72,6 @@
         <div class="plot" id="c-pasto"></div>
         <div class="footnote">Área de pastagem (classe 15) dentro do imóvel, em hectares.</div>
       </section>
-      <section class="card">
-        <div class="cardhead"><h3>Mapa do imóvel</h3><button class="btn" id="dl-map">PNG</button></div>
-        <canvas id="mapa" width="640" height="640" style="width:100%;max-width:460px;border-radius:8px;border:1px solid var(--line);background:#fff"></canvas>
-        <div class="footnote" id="mapa-legenda">Limite simplificado, norte para cima.</div>
-      </section>
     </div>
 
     <section class="card" style="margin-top:16px">
@@ -92,14 +87,14 @@
           <div class="filters" style="margin:0 0 8px">
             <div><label>Uso e cobertura — ano</label><select id="car-uso-ano"></select></div>
           </div>
-          <canvas id="car-uso-mapa" width="560" height="560" style="width:100%;border-radius:8px;border:1px solid var(--line);background:#f9f9f9"></canvas>
+          <canvas id="car-uso-mapa" width="560" height="560" style="width:100%;max-width:520px;display:block;margin:0 auto;border-radius:8px;border:1px solid var(--line);background:#f9f9f9"></canvas>
           <div class="barlegend" id="car-legenda-uso"></div>
         </div>
         <div>
           <div class="filters" style="margin:0 0 8px">
             <div><label>Vigor da pastagem — ano</label><select id="car-vig-ano"></select></div>
           </div>
-          <canvas id="car-vig-mapa" width="560" height="560" style="width:100%;border-radius:8px;border:1px solid var(--line);background:#f9f9f9"></canvas>
+          <canvas id="car-vig-mapa" width="560" height="560" style="width:100%;max-width:520px;display:block;margin:0 auto;border-radius:8px;border:1px solid var(--line);background:#f9f9f9"></canvas>
           <div class="barlegend" id="car-legenda-vigor"></div>
         </div>
       </div>
@@ -232,7 +227,6 @@ async function mostrar(car, anos, ix, q, ex){
   });
 
   await contexto(car, anos, iu);
-  desenharMapa(car);
   renderCarExtras(car, ex);
   renderCarMaps(car, ex);
   if (q && IDX && !Object.keys(IDX.mapa).includes(q)) {
@@ -327,11 +321,11 @@ async function renderCarMaps(car, ex){
   vSel.innerHTML = ''; (man.vigor || []).forEach(y => vSel.add(new Option(y, y)));
   if (man.uso?.length) uSel.value = man.uso[man.uso.length-1];
   if (man.vigor?.length) vSel.value = man.vigor[man.vigor.length-1];
-  uSel.onchange = () => drawCarCrop('car-uso-mapa', 'uso', +uSel.value, ex?.ub, car);
-  vSel.onchange = () => drawCarCrop('car-vig-mapa', 'vigor', +vSel.value, ex?.vb, car);
-  if (ex && ex.ub) drawCarCrop('car-uso-mapa', 'uso', +uSel.value, ex.ub, car);
+  uSel.onchange = () => drawCarCrop('car-uso-mapa', 'uso', +uSel.value, {b24: ex?.ub, b8: ex?.ub8}, car);
+  vSel.onchange = () => drawCarCrop('car-vig-mapa', 'vigor', +vSel.value, {b8: ex?.vb}, car);
+  if (ex && (ex.ub || ex.ub8)) drawCarCrop('car-uso-mapa', 'uso', +uSel.value, {b24: ex.ub, b8: ex.ub8}, car);
   else placeholderMapa('car-uso-mapa');
-  if (ex && ex.vb) drawCarCrop('car-vig-mapa', 'vigor', +vSel.value, ex.vb, car);
+  if (ex && ex.vb) drawCarCrop('car-vig-mapa', 'vigor', +vSel.value, {b8: ex.vb}, car);
   else placeholderMapa('car-vig-mapa');
 }
 
@@ -342,32 +336,41 @@ function placeholderMapa(id){
   ctx.fillText('Recorte indisponível para este imóvel', 14, 30);
 }
 
-function drawCarCrop(canvasId, prefix, year, bbox, car){
+function drawCarCrop(canvasId, prefix, year, boxes, car){
   const cv = document.getElementById(canvasId), ctx = cv.getContext('2d');
   ctx.clearRect(0, 0, cv.width, cv.height);
-  if (!bbox || bbox.length < 4){ placeholderMapa(canvasId); return; }
-  const x0 = bbox[0], y0 = bbox[1], x1 = bbox[2], y1 = bbox[3];
-  const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+  ctx.fillStyle = '#f9f9f9'; ctx.fillRect(0, 0, cv.width, cv.height);
   const url = `img/mapas/${prefix}_${year}.png`;
   const draw = (img) => {
+    const wide = img.naturalWidth > 1500;
+    let bb = wide ? boxes.b8 : boxes.b24;
+    if (!bb) bb = boxes.b24 || boxes.b8;
+    if (!bb || bb.length < 4){ placeholderMapa(canvasId); return; }
+    const x0 = bb[0], y0 = bb[1], x1 = bb[2], y1 = bb[3];
+    const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
     const sc = Math.min(cv.width / w, cv.height / h);
     const dw = w * sc, dh = h * sc;
     const dx = (cv.width - dw) / 2, dy = (cv.height - dh) / 2;
-    ctx.fillStyle = '#f9f9f9'; ctx.fillRect(0, 0, cv.width, cv.height);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, x0, y0, w, h, dx, dy, dw, dh);
+
+    let path = null;
     if (car.g && car.g.length > 2){
       const xs = car.g.map(p => p[0]), ys = car.g.map(p => p[1]);
       const px0 = Math.min(...xs), px1 = Math.max(...xs), py0 = Math.min(...ys), py1 = Math.max(...ys);
-      const sx = (x) => dx + (x - px0) / (px1 - px0 || 1) * dw;
-      const sy = (y) => dy + (py1 - y) / (py1 - py0 || 1) * dh;
-      ctx.beginPath();
-      car.g.forEach(([x, y], i) => i ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y)));
-      ctx.closePath();
-      ctx.strokeStyle = '#000'; ctx.lineWidth = 1.4; ctx.stroke();
+      const mx = (x) => dx + (x - px0) / ((px1 - px0) || 1) * dw;
+      const my = (y) => dy + (py1 - y) / ((py1 - py0) || 1) * dh;
+      path = new Path2D();
+      car.g.forEach(([x, y], i) => i ? path.lineTo(mx(x), my(y)) : path.moveTo(mx(x), my(y)));
+      path.closePath();
     }
+
+    ctx.save();
+    if (path) ctx.clip(path);
+    ctx.imageSmoothingEnabled = wide;
+    ctx.drawImage(img, x0, y0, w, h, dx, dy, dw, dh);
+    ctx.restore();
+    if (path){ ctx.strokeStyle = '#000'; ctx.lineWidth = 1.6; ctx.stroke(path); }
   };
-  if (imgCache[url] && imgCache[url].complete) draw(imgCache[url]);
+  if (imgCache[url] && imgCache[url].complete && imgCache[url].naturalWidth) draw(imgCache[url]);
   else {
     const im = new Image();
     im.onload = () => { imgCache[url] = im; draw(im); };
@@ -463,7 +466,6 @@ $('buscar').addEventListener('click', buscar);
 $('q').addEventListener('keydown', e => { if (e.key==='Enter') buscar(); });
 $('dl-pasto').addEventListener('click', ()=> chPasto && baixar(chPasto,'grafico_pastagem_'+carAtual.car.cod+'.png'));
 $('dl-vigor').addEventListener('click', ()=> chVigor && baixar(chVigor,'grafico_vigor_'+carAtual.car.cod+'.png'));
-$('dl-map').addEventListener('click', ()=> { if (carAtual) baixar($('mapa'),'mapa_'+carAtual.car.cod+'.png'); });
 $('dl-csv').addEventListener('click', ()=>{
   if (!carAtual) return;
   const {car, anos} = carAtual;
@@ -477,7 +479,7 @@ $('dl-csv').addEventListener('click', ()=>{
 (async () => {
   const param = new URLSearchParams(location.search).get('car');
   if (param) { $('q').value = param.toUpperCase(); await buscar(); return; }
-  const PADRAO = 'MT-5101704-5B7512AEF1DD47EAAA2F5CA11DF7A2C1'; // Barra do Bugres (~11 mil ha)
+  const PADRAO = 'MT-5107800-FF4022F412324A40BA0347C1170A7624'; // Santo Antônio de Leverger (~11 mil ha)
   try {
     const ix = await loadIndex();
     const cod = ix.mapa[PADRAO] ? PADRAO : Object.keys(ix.mapa)[0];

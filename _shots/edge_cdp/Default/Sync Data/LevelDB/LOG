@@ -1,2 +1,3 @@
-2026/12/04-10:30:07.267 4bfc Creating DB C:\Users\anaca\Desktop\WWF\_shots\edge_cdp\Default\Sync Data\LevelDB since it was missing.
-2026/12/04-10:30:07.275 4bfc Reusing MANIFEST C:\Users\anaca\Desktop\WWF\_shots\edge_cdp\Default\Sync Data\LevelDB/MANIFEST-000001
+2026/12/04-10:57:26.777 5370 Reusing MANIFEST C:\Users\anaca\Desktop\WWF\_shots\edge_cdp\Default\Sync Data\LevelDB/MANIFEST-000001
+2026/12/04-10:57:26.780 5370 Recovering log #3
+2026/12/04-10:57:26.793 5370 Reusing old log C:\Users\anaca\Desktop\WWF\_shots\edge_cdp\Default\Sync Data\LevelDB/000003.log 

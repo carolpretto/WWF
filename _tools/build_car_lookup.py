@@ -28,11 +28,12 @@ print('CARs com série:', len(df), '| anos:', years[0], '-', years[-1])
 sub = gpd.read_file(os.path.join(ROOT, 'CAR_Cabeceiras'), layer='CAR_Cabeceiras').drop_duplicates('cod_imovel')
 sub = sub[sub.ind_status == 'AT']
 sub = sub[sub.cod_imovel.isin(set(df.cod_imov))].copy()
-sub['_a'] = sub.to_crs(5880).area / 1e4
+sub = sub.to_crs(5880)
+sub['_a'] = sub.area / 1e4
 sub = sub[sub._a >= 0.5]
-sub['g'] = shapely.simplify(sub.geometry.values, 800.0)
+sub['g'] = shapely.simplify(sub.geometry.values, 100.0)
 sub = sub[~shapely.is_empty(sub.g.values)]
-g84 = gpd.GeoSeries(sub.g.values, crs=4674).simplify(0.0008)
+g84 = gpd.GeoSeries(sub.g.values, crs=5880).to_crs(4326)
 print('CARs com geometria:', len(sub))
 
 attrs = sub[['cod_imovel', 'municipio', 'ind_status', 'ind_tipo']].copy()
