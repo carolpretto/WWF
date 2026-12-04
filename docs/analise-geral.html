@@ -93,7 +93,7 @@
       <div class="plot" id="c-classes"></div>
     </section>
     <section class="card">
-      <div class="cardhead"><h3>Saldo líquido da pastagem</h3><span class="subtle">diferença anual (não são ganhos/perdas espaciais)</span></div>
+      <div class="cardhead"><h3>Ganhos e perdas de pastagem</h3><span class="subtle">cruzamento espacial por ano</span></div>
       <div class="plot" id="c-saldo"></div>
     </section>
   </div>
@@ -170,7 +170,7 @@ const fmt = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 0});
 const fmt1 = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const state = {mun:'', bio:'', ano0:1985, ano1:2025, ref:2020, unit:'ha'};
-let REG=null, AM=null, KP=null, MAN=null, BIO=null;
+let REG=null, AM=null, KP=null, MAN=null, BIO=null, AGG=null, AGU=null;
 let charts = {};
 
 const CORES = {'Pastagem':'#edde8e','Formação Florestal':'#1f8d49','Formação Savânica':'#7dc975',
@@ -198,6 +198,30 @@ async function load(){
     fetch('img/mapas/manifest.json').then(r=>r.json()).catch(()=>null),
     fetch('data/biomas.json').then(r=>r.json()).catch(()=>null)
   ]);
+  AGG = await fetch('data/agg_vigor.json').then(r=>r.json()).catch(()=>null);
+  AGU = await fetch('data/agg_uso.json').then(r=>r.json()).catch(()=>null);
+}
+
+function findKey(obj, name){
+  if (!obj || !name) return null;
+  if (obj[name]) return obj[name];
+  const k = Object.keys(obj).find(x => x.toLowerCase() === name.toLowerCase());
+  return k ? obj[k] : null;
+}
+function recorteAgg(){
+  if (state.mun){ const m = findKey(AGG?.municipios, state.mun); if (m) return m; }
+  if (state.bio){ const b = findKey(AGG?.biomas, state.bio); if (b) return b; }
+  return AGG?.regiao || null;
+}
+function recorteUso(){
+  if (state.mun){ const m = findKey(AGU?.municipios, state.mun); if (m) return m.composicao; }
+  if (state.bio){ const b = findKey(AGU?.biomas, state.bio); if (b) return b.composicao; }
+  return null; // paisagem (REG)
+}
+function recorteGP(){
+  if (state.mun){ const m = findKey(AGG?.ganho_perda?.municipios, state.mun); if (m) return m; }
+  if (state.bio){ const b = findKey(AGG?.ganho_perda?.biomas, state.bio); if (b) return b; }
+  return AGG?.ganho_perda?.regiao || null;
 }
 
 function anosReg(){ return Object.keys(REG.anos).map(Number).sort((a,b)=>a-b); }
@@ -212,7 +236,8 @@ function totalAreaAno(y){
 }
 
 function vigSeriesAno(){
-  // se município selecionado, usa a série dele; senão, total da amostra
+  const a = recorteAgg();
+  if (a) return a.serie;
   if (state.mun){
     const m = AM.municipios.find(x=>x.nome===state.mun);
     return m ? m.serie : null;
@@ -222,31 +247,47 @@ function vigSeriesAno(){
 
 function kpis(){
   const y = state.ref;
-  const past = state.mun ? null : grupo('pastagem', y);
-  const pastCar = (()=>{ const s = vigSeriesAno(); return s ? (s[y]?.pasto_ha ?? 0) : 0; })();
+  const agg = recorteAgg();
   const s = vigSeriesAno();
+  const pastCar = s ? (s[y]?.pasto_ha ?? 0) : 0;
   const baixo = s ? (s[y]?.baixo_ha ?? 0) : 0, medio = s ? (s[y]?.medio_ha ?? 0) : 0, alto = s ? (s[y]?.alto_ha ?? 0) : 0;
   const totV = baixo+medio+alto;
-  const areaEstudo = state.mun ? null : KP.regiao_ha;
   const cards = [];
-  if (areaEstudo) cards.push(['Área de estudo', fmt(areaEstudo)+' ha']);
-  cards.push(['CARs ativos' + (state.mun ? ' em '+state.mun : ''), fmt(AM.n_cars)]);
-  cards.push([`Pastagem (${y}) — paisagem`, fmt(past)+' ha']);
+  if (!state.mun && !state.bio) cards.push(['Área de estudo', fmt(KP.regiao_ha)+' ha']);
+  const escopo = state.mun ? ' em '+state.mun : (state.bio ? ' no bioma '+state.bio : '');
+  cards.push(['CARs ativos'+escopo, fmt(agg ? agg.n_cars : AM.n_cars)]);
+  if (!state.mun && !state.bio) cards.push([`Pastagem (${y}) — paisagem`, fmt(grupo('pastagem', y))+' ha']);
   cards.push([`Pastagem (${y}) — CARs ativos`, fmt(pastCar)+' ha']);
-  cards.push([`Vegetação nativa (${y})`, fmt(grupo('natural', y))+' ha']);
-  cards.push([`Agricultura (${y})`, fmt(grupo('agricultura', y))+' ha']);
+  if (!state.mun && !state.bio) cards.push([`Vegetação nativa (${y}) — paisagem`, fmt(grupo('natural', y))+' ha']);
+  if (!state.mun && !state.bio) cards.push([`Agricultura (${y}) — paisagem`, fmt(grupo('agricultura', y))+' ha']);
   cards.push(['Pasto em vigor baixo', totV ? fmt1(100*baixo/totV)+'%' : 'não aplicável']);
   $('kpis').innerHTML = cards.map(([l,v])=>`<div class="kpi"><div class="klabel">${l}</div><div class="num" style="font-size:22px;font-weight:650">${v}</div></div>`).join('');
 }
 
 function chartComposicao(){
   const y = state.ref;
-  const nomes = REG.classes_nomes;
-  const pares = Object.keys(nomes).map(c => [nomes[c], classe(c,y)]).filter(x=>x[1]>0)
-                 .sort((a,b)=>b[1]-a[1]).slice(0,10);
-  const tot = totalAreaAno(y);
+  const ru = recorteUso();
+  let pares = [];
+  const NOMES_G = {pastagem:'Pastagem', soja:'Soja', outras_culturas:'Outras culturas',
+    silvicultura:'Silvicultura', mosaico:'Mosaico', vegetacao_nativa:'Veg. nativa',
+    demais:'Demais', nao_obs:'Sem classificação'};
+  const CORES_G = {pastagem:'#edde8e', soja:'#f2a600', outras_culturas:'#d5a6bd',
+    silvicultura:'#7a5900', mosaico:'#ffefc3', vegetacao_nativa:'#1f8d49',
+    demais:'#d6271e', nao_obs:'#c9cfc9'};
+  let cores = [];
+  if (ru){
+    const idx = y - AGU.anos[0];
+    pares = Object.keys(NOMES_G).map(k => [NOMES_G[k], ru[k] ? (ru[k][idx] || 0) : 0])
+             .filter(x => x[1] > 0).sort((a,b) => b[1]-a[1]);
+    cores = pares.map(([n]) => CORES_G[Object.keys(NOMES_G).find(k=>NOMES_G[k]===n)] || '#9aa79c');
+  } else {
+    const nomes = REG.classes_nomes;
+    pares = Object.keys(nomes).map(c => [nomes[c], classe(c,y)]).filter(x=>x[1]>0)
+             .sort((a,b)=>b[1]-a[1]).slice(0,10);
+    cores = pares.map(([n]) => CORES[n] || '#9aa79c');
+  }
+  const tot = pares.reduce((acc, x) => acc + x[1], 0) || 1;
   const vals = pares.map(([n,v]) => state.unit==='pct' ? 100*v/tot : v);
-  const cores = pares.map(([n])=>CORES[n]||'#9aa79c');
   if (charts.comp) charts.comp.destroy();
   charts.comp = new Chart($('c-composicao'), {
     type:'bar',
@@ -257,14 +298,22 @@ function chartComposicao(){
 
 function chartEvolucao(){
   if (charts.evo) charts.evo.destroy();
-  const anos = anosReg();
+  const ru = recorteUso();
+  const anos = ru ? AGU.anos : anosReg();
   const grupos = [['pastagem','Pastagem','#257de0'],['agricultura','Agricultura','#f47230'],
                   ['mosaico','Mosaico','#00b894'],['silvicultura','Silvicultura','#f2a600'],
                   ['outros','Demais','#ee7fac'],['natural','Vegetação nativa','#0a8a35']];
+  const mapKey = {pastagem:'pastagem', agricultura:'outras_culturas', mosaico:'mosaico',
+                  silvicultura:'silvicultura', outros:'demais', natural:'vegetacao_nativa'};
+  const serie = (k, i) => {
+    if (!ru) return grupo(k, anos[i]);
+    if (k === 'agricultura') return (ru.soja?.[i]||0) + (ru.outras_culturas?.[i]||0);
+    return ru[mapKey[k]] ? (ru[mapKey[k]][i] || 0) : 0;
+  };
   charts.evo = new Chart($('c-evolucao'), {
     type:'line',
     data:{labels:anos, datasets:grupos.map(([k,l,c])=>({
-      label:l, data:anos.map(y=>grupo(k,y)), borderColor:c, backgroundColor:c+'bb',
+      label:l, data:anos.map((y,i)=>serie(k,i)), borderColor:c, backgroundColor:c+'bb',
       borderWidth:1.5, pointRadius:0, fill:true, tension:.15, stack:'u'}))},
     options: baseCfg(true)
   });
@@ -272,6 +321,19 @@ function chartEvolucao(){
 
 function chartClasses(){
   if (charts.cls) charts.cls.destroy();
+  const ru = recorteUso();
+  if (ru){
+    const anosG = AGU.anos;
+    const sel = [['pastagem','Pastagem','#257de0'],['outras_culturas','Outras culturas','#f2a600'],
+                 ['vegetacao_nativa','Vegetação nativa','#0a8a35'],['mosaico','Mosaico','#00b894']];
+    charts.cls = new Chart($('c-classes'), {
+      type:'line',
+      data:{labels:anosG, datasets:sel.map(([k,l,c])=>({
+        label:l, data:(ru[k]||[]).slice(0, anosG.length), borderColor:c, borderWidth:2, pointRadius:0, tension:.2}))},
+      options: baseCfg()
+    });
+    return;
+  }
   const anos = anosReg();
   const sel = ['Pastagem','Formação Florestal','Formação Savânica','Mosaico de Usos','Soja'];
   const codes = Object.keys(REG.classes_nomes);
@@ -288,6 +350,18 @@ function chartClasses(){
 
 function chartSaldo(){
   if (charts.sal) charts.sal.destroy();
+  const gp = recorteGP();
+  if (gp){
+    const anos = Object.keys(gp.ganho).map(Number).sort((a,b)=>a-b).filter(y=>y>1985);
+    charts.sal = new Chart($('c-saldo'), {
+      type:'bar',
+      data:{labels:anos, datasets:[
+        {label:'Ganho de pasto', data:anos.map(y=>gp.ganho[y]||0), backgroundColor:'#257de0', borderRadius:2},
+        {label:'Perda de pasto', data:anos.map(y=>-(gp.perda[y]||0)), backgroundColor:'#ec4647', borderRadius:2}]},
+      options: baseCfg(true)
+    });
+    return;
+  }
   const anos = anosReg().filter(y=>y>anosReg()[0]);
   const dif = anos.map(y => grupo('pastagem', y) - grupo('pastagem', y-1));
   charts.sal = new Chart($('c-saldo'), {
@@ -328,14 +402,23 @@ function chartVigorLine(){
 }
 
 function tabelaMunicipios(){
-  const rows = AM.municipios.map(m=>{
-    const s = m.serie[String(state.ref)] || {};
-    const b = s.baixo_ha||0, md = s.medio_ha||0, a = s.alto_ha||0, tv = b+md+a;
-    return [m.nome, m.cars, fmt(s.pasto_ha||0), tv?fmt1(100*b/tv)+'%':'não aplicável'];
-  });
-  rows.sort((a,b)=>parseFloat(String(b[2]).replace(/\./g,''))-parseFloat(String(a[2]).replace(/\./g,'')));
+  const ref = String(state.ref);
+  let rows = [];
+  if (AGG && AGG.municipios){
+    rows = Object.entries(AGG.municipios).map(([nome,m])=>{
+      const s = m.serie[ref] || {};
+      const b = s.baixo_ha||0, md = s.medio_ha||0, a = s.alto_ha||0, tv = b+md+a;
+      return [nome, m.n_cars, s.pasto_ha||0, tv ? (100*b/tv) : null];
+    }).filter(r => r[2] > 0).sort((x,y) => y[2]-x[2]).slice(0, 30);
+  } else {
+    rows = AM.municipios.map(m=>{
+      const s = m.serie[ref] || {};
+      const b = s.baixo_ha||0, md = s.medio_ha||0, a = s.alto_ha||0, tv = b+md+a;
+      return [m.nome, m.cars, s.pasto_ha||0, tv ? (100*b/tv) : null];
+    }).sort((x,y) => y[2]-x[2]);
+  }
   $('t-mun').innerHTML = '<thead><tr><th>Município</th><th class="num">CARs</th><th class="num">Pasto (ha)</th><th class="num">Pasto em vigor baixo</th></tr></thead><tbody>' +
-    rows.map(r=>`<tr><td>${r[0]}</td><td class="num">${fmt(r[1])}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td></tr>`).join('') + '</tbody>';
+    rows.map(r=>`<tr><td>${r[0]}</td><td class="num">${fmt(r[1])}</td><td class="num">${fmt(r[2])}</td><td class="num">${r[3]===null?'não aplicável':fmt1(r[3])+'%'}</td></tr>`).join('') + '</tbody>';
 }
 
 function biomas(){
@@ -371,6 +454,9 @@ function recorte(){
   partes.push(state.mun ? 'Município: '+state.mun : 'Todos os municípios');
   partes.push(state.bio ? 'Bioma: '+state.bio : 'Todos os biomas');
   partes.push(`Anos ${state.ano0}–${state.ano1}; referência ${state.ref}`);
+  partes.push((state.mun || state.bio)
+    ? 'indicadores sobre os CARs ativos do recorte (município de registro do imóvel)'
+    : 'indicadores de uso da paisagem + CARs ativos');
   $('recorte').textContent = 'Recorte ativo — ' + partes.join(' · ');
 }
 
