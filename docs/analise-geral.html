@@ -110,6 +110,27 @@
     </section>
   </div>
 
+  <div class="grid2" style="margin-top:16px">
+    <section class="card">
+      <div class="cardhead"><h3>Conversões de pastagem por destino</h3></div>
+      <div class="plot" id="c-conv"></div>
+      <div class="footnote">Eventos anuais de conversão (cruzamento espacial) por grupo de destino.</div>
+    </section>
+    <section class="card">
+      <div class="cardhead"><h3>Vigor antes da conversão (estimativa)</h3></div>
+      <div class="plot" id="c-convvig"></div>
+      <div class="footnote">Estimativa pela composição de vigor do imóvel no ano anterior à conversão;
+        a versão pixel a pixel entra quando a série completa de vigor estiver disponível.</div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px">
+    <div class="cardhead"><h3>Persistência de baixo vigor nos imóveis</h3><span class="subtle" id="pers-med"></span></div>
+    <div class="plot" id="c-pers" style="height:280px"></div>
+    <div class="footnote">Distribuição dos imóveis pelo percentual da pastagem em baixo vigor ao longo da
+      série 2000–2025 (percentual calculado sobre a área com vigor válido no período).</div>
+  </section>
+
   <section class="card" style="margin-top:16px">
     <div class="cardhead"><h3>Transições entre classes</h3>
       <div class="filters" style="margin:0">
@@ -170,7 +191,7 @@ const fmt = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 0});
 const fmt1 = n => (n ?? 0).toLocaleString('pt-BR', {maximumFractionDigits: 1});
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const state = {mun:'', bio:'', ano0:1985, ano1:2025, ref:2020, unit:'ha'};
-let REG=null, AM=null, KP=null, MAN=null, BIO=null, AGG=null, AGU=null;
+let REG=null, AM=null, KP=null, MAN=null, BIO=null, AGG=null, AGU=null, CONV=null, CVV=null, PERS=null;
 let charts = {};
 
 const CORES = {'Pastagem':'#edde8e','Formação Florestal':'#1f8d49','Formação Savânica':'#7dc975',
@@ -200,6 +221,9 @@ async function load(){
   ]);
   AGG = await fetch('data/agg_vigor.json').then(r=>r.json()).catch(()=>null);
   AGU = await fetch('data/agg_uso.json').then(r=>r.json()).catch(()=>null);
+  CONV = await fetch('data/agg_conversoes.json').then(r=>r.json()).catch(()=>null);
+  CVV = await fetch('data/agg_conv_vigor.json').then(r=>r.json()).catch(()=>null);
+  PERS = await fetch('data/agg_persistencia.json').then(r=>r.json()).catch(()=>null);
 }
 
 function findKey(obj, name){
@@ -401,6 +425,62 @@ function chartVigorLine(){
   });
 }
 
+function chartPersistencia(){
+  if (!PERS){ $('c-pers').innerHTML = '<div class="empty">Persistência em processamento.</div>'; return; }
+  const key = state.mun ? 'municipios' : (state.bio ? 'biomas' : 'regiao');
+  const d = state.mun ? findKey(PERS.municipios, state.mun)
+          : state.bio ? findKey(PERS.biomas, state.bio) : PERS.regiao;
+  if (!d || !d.faixas){ $('c-pers').innerHTML = '<div class="empty">Sem dados para o recorte.</div>'; return; }
+  $('pers-med').textContent = `mediana: ${fmt1(d.mediana)}% · ${fmt(d.n_cars)} imóveis`;
+  if (charts.pers) charts.pers.destroy();
+  charts.pers = new Chart($('c-pers'), {
+    type:'bar',
+    data:{labels:Object.keys(d.faixas), datasets:[{label:'Imóveis', data:Object.values(d.faixas),
+      backgroundColor:'#257de0', borderRadius:3}]},
+    options:{...baseCfg(), plugins:{...baseCfg().plugins, legend:{display:false},
+      tooltip:{...baseCfg().plugins.tooltip, callbacks:{label:x=>` ${fmt(x.parsed.y)} imóveis`}}},
+      scales:{...baseCfg().scales, y:{...baseCfg().scales.y, ticks:{color:cssv('--muted'), callback:v=>fmt(v)}}}}
+  });
+}
+
+function chartConversao(){
+  if (!CONV){ $('c-conv').innerHTML = '<div class="empty">Conversões em processamento.</div>'; return; }
+  const r = state.mun ? (findKey(CONV.municipios, state.mun) || CONV.regiao)
+          : state.bio ? (findKey(CONV.biomas, state.bio) || CONV.regiao)
+          : CONV.regiao;
+  const anos = CONV.anos;
+  const grupos = [['soja','Soja','#f2a600'],['outras_culturas','Outras culturas','#d5a6bd'],
+                  ['silvicultura','Silvicultura','#7a5900'],['mosaico','Mosaico','#ffefc3'],
+                  ['vegetacao_nativa','Veg. nativa','#1f8d49'],['demais','Demais','#d6271e']];
+  if (charts.conv) charts.conv.destroy();
+  charts.conv = new Chart($('c-conv'), {
+    type:'bar',
+    data:{labels:anos, datasets:grupos.map(([k,l,c])=>({
+      label:l, data:anos.map(y => (r[k]?.[String(y)] || 0)),
+      backgroundColor:c, borderColor:c+'88', borderWidth:.5, stack:'conv'}))},
+    options:{...baseCfg(), scales:{...baseCfg().scales,
+      y:{...baseCfg().scales.y, stacked:true}, x:{...baseCfg().scales.x, stacked:true}}}
+  });
+}
+
+function chartConvVigor(){
+  if (!CVV){ $('c-convvig').innerHTML = '<div class="empty">Estimativa em processamento.</div>'; return; }
+  const key = state.mun ? 'mun:'+state.mun : (state.bio ? 'bio:'+state.bio : 'regiao');
+  let rows = (CVV.dados || []).filter(d => d.recorte === key);
+  if (!rows.length) rows = (CVV.dados || []).filter(d => d.recorte === 'regiao');
+  const anos = rows.map(d => d.ano);
+  if (charts.cvv) charts.cvv.destroy();
+  charts.cvv = new Chart($('c-convvig'), {
+    type:'bar',
+    data:{labels:anos, datasets:[
+      {label:'Baixo', data:rows.map(d=>d.baixo_ha), backgroundColor:'#fa6970', stack:'cv'},
+      {label:'Médio', data:rows.map(d=>d.medio_ha), backgroundColor:'#f7b47e', stack:'cv'},
+      {label:'Alto', data:rows.map(d=>d.alto_ha), backgroundColor:'#44b160', stack:'cv'}]},
+    options:{...baseCfg(), scales:{...baseCfg().scales,
+      y:{...baseCfg().scales.y, stacked:true}, x:{...baseCfg().scales.x, stacked:true}}}
+  });
+}
+
 function tabelaMunicipios(){
   const ref = String(state.ref);
   let rows = [];
@@ -462,7 +542,8 @@ function recorte(){
 
 function renderAll(){
   kpis(); chartComposicao(); chartEvolucao(); chartClasses(); chartSaldo();
-  chartVigorBar(); chartVigorLine(); tabelaMunicipios(); recorte();
+  chartVigorBar(); chartVigorLine(); chartConversao(); chartConvVigor(); chartPersistencia();
+  tabelaMunicipios(); recorte();
 }
 
 (async () => {
