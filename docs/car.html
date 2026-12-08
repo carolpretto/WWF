@@ -172,7 +172,7 @@ function baseCfg(){
 }
 
 async function loadIndex(){
-  if (!IDX) IDX = await fetch('data/cars/index.json').then(r=>r.json());
+  if (!IDX) IDX = await fetch('data/cars/index.json?v=20261208').then(r=>r.json());
   return IDX;
 }
 
@@ -184,9 +184,9 @@ async function buscar(){
   const chave = Object.keys(ix.mapa).find(k => k === q) || Object.keys(ix.mapa).find(k => k.startsWith(q));
   if (!chave) { $('msg').textContent = 'Nenhum CAR ativo encontrado com esse código. A base cobre os imóveis ativos com série estatística.'; return; }
   const shard = ix.mapa[chave];
-  const data = await fetch(`data/cars/${shard}.json`).then(r=>r.json());
+  const data = await fetch(`data/cars/${shard}.json?v=20261208`).then(r=>r.json());
   const car = data.cars.find(c => c.cod === chave) || data.cars[0];
-  const exAll = await fetch(`data/cars/extras/${shard}.json`).then(r=>r.json()).catch(()=>null);
+  const exAll = await fetch(`data/cars/extras/${shard}.json?v=20261208`).then(r=>r.json()).catch(()=>null);
   mostrar(car, data.anos, ix, q, exAll ? exAll[car.cod] : null);
 }
 
