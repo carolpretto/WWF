@@ -1,4 +1,4 @@
-"""Gera a tabela de VIGOR por CAR × município × anos (2000–2025) em XLSX.
+﻿"""Gera a tabela de VIGOR por CAR × município × anos (2000–2025) em XLSX.
 Entrada: docs/downloads/planilha_vigor.csv (CARs ativos).
 Saídas: entregas/...xlsx, docs/downloads/planilha_vigor.xlsx e zip atualizado.
 """
@@ -11,7 +11,7 @@ from openpyxl.utils import get_column_letter
 ROOT = r'C:\Users\anaca\Desktop\WWF'
 SRC = os.path.join(ROOT, 'docs', 'downloads', 'planilha_vigor.csv')
 OUT_XLSX = os.path.join(ROOT, 'entregas', 'tabela_vigor_por_car_municipio_2000_2025.xlsx')
-OUT_SITE = os.path.join(ROOT, 'docs', 'downloads', 'planilha_vigor.xlsx')
+OUT_SITE = os.path.join(ROOT, 'docs', 'downloads', 'vigor_por_car.xlsx')
 
 df = pd.read_csv(SRC, dtype={'cod_imov': str})
 print('linhas:', len(df), '| colunas:', len(df.columns))
@@ -46,8 +46,9 @@ with pd.ExcelWriter(OUT_XLSX, engine='openpyxl') as xw:
 print('xlsx gravado: %.1f MB' % (os.path.getsize(OUT_XLSX) / 1e6))
 
 shutil.copyfile(OUT_XLSX, OUT_SITE)
-with zipfile.ZipFile(os.path.join(ROOT, 'docs', 'downloads', 'planilha_vigor.zip'), 'w',
+with zipfile.ZipFile(os.path.join(ROOT, 'docs', 'downloads', 'vigor_por_car.zip'), 'w',
                      zipfile.ZIP_DEFLATED) as z:
     z.write(SRC, 'planilha_vigor.csv')
-    z.write(OUT_SITE, 'planilha_vigor.xlsx')
-print('zip atualizado: %.1f MB' % (os.path.getsize(os.path.join(ROOT, 'docs', 'downloads', 'planilha_vigor.zip')) / 1e6))
+    z.write(OUT_SITE, 'vigor_por_car.xlsx')
+print('zip atualizado: %.1f MB' % (os.path.getsize(os.path.join(ROOT, 'docs', 'downloads', 'vigor_por_car.zip')) / 1e6))
+

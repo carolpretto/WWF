@@ -1,4 +1,4 @@
-"""Gera as duas planilhas de download do site (somente CARs ativos):
+﻿"""Gera as duas planilhas de download do site (somente CARs ativos):
   docs/downloads/planilha_vigor.zip  -> planilha_vigor.csv
   docs/downloads/planilha_uso.zip    -> planilha_uso.csv
 Pesquisável/filtrável pelo código do CAR."""
@@ -36,7 +36,7 @@ for y in years:
 
 p_vig = os.path.join(OUT, 'planilha_vigor.csv')
 vig.to_csv(p_vig, index=False, encoding='utf-8-sig')
-with zipfile.ZipFile(os.path.join(OUT, 'planilha_vigor.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(os.path.join(OUT, 'vigor_por_car.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
     z.write(p_vig, 'planilha_vigor.csv')
 print('vigor: %d CARs x %d colunas | csv %.1f MB' % (len(vig), len(vig.columns), os.path.getsize(p_vig) / 1e6))
 
@@ -64,8 +64,9 @@ else:
 if uso is not None:
     p_uso = os.path.join(OUT, 'planilha_uso.csv')
     uso.to_csv(p_uso, index=False, encoding='utf-8-sig')
-    with zipfile.ZipFile(os.path.join(OUT, 'planilha_uso.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(os.path.join(OUT, 'uso_por_car.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
         z.write(p_uso, 'planilha_uso.csv')
     print('uso (%s): %d CARs x %d colunas | csv %.1f MB' % (
         src, len(uso), len(uso.columns), os.path.getsize(p_uso) / 1e6))
 print('CONCLUIDO')
+

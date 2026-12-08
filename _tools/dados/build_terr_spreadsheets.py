@@ -1,4 +1,4 @@
-"""Planilhas por BIOMA e por ESTADO:
+﻿"""Planilhas por BIOMA e por ESTADO:
   - uso_territorio_oficial: estatísticas OFICIAIS do MapBiomas (Col. 11) por classe/ano
   - uso_cars_ativos: grupos de uso somando os CARs ativos
   - vigor_cars_ativos: vigor por classe (CARs ativos) — vigor territorial entra quando o GEE concluir
@@ -99,6 +99,7 @@ def build(col, label, fname):
         zz.write(xl, fname)
     print('gerado:', fname, '| xlsx %.1f MB | zip %.1f MB' % (os.path.getsize(xl) / 1e6, os.path.getsize(z) / 1e6))
 
-build('bioma', 'bioma (Brasil inteiro)', 'estatisticas_por_bioma.xlsx')
-build('uf', 'estado (UF inteira)', 'estatisticas_por_estado.xlsx')
+build('bioma', 'bioma (Brasil inteiro)', 'estatisticas_bioma.xlsx')
+build('uf', 'estado (UF inteira)', 'estatisticas_estado.xlsx')
 print('CONCLUIDO')
+
