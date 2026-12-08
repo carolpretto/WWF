@@ -1,4 +1,4 @@
-# ==== Dados brutos e derivados pesados (NÃO versionar) ====
+# ================= Dados pesados (ficam no disco, não no repositório) =================
 *.zip
 *.7z
 *.gpkg
@@ -9,7 +9,7 @@
 *.docx
 *.pdf
 
-# Shapefiles e sidecars (dados espaciais ficam no disco, não no repo)
+# Shapefiles e sidecars
 *.shp
 *.shx
 *.dbf
@@ -20,26 +20,29 @@
 *.fix
 *.shp.xml
 
-# Diretórios de dados
+# Diretórios de dados e entregas locais
 CAR_MT/
 CAR_MS/
 export_cep/
 rasters_c11/
+csv_v1/
+entregas/
 
 # Arquivos derivados
 CAR_Cabeceiras
 footprint_cabeceiras.json
 v1_sample.csv
 
-# Python
+# ================= Código e ambiente =================
 __pycache__/
 *.pyc
-docs/downloads/*.csv
+.ipynb_checkpoints/
+_tools/_vendor/
+_tools/_legado/
+_shots/
+*.log
 
-# exceções: planilhas de download publicadas
+# ================= Site: exceções =================
+docs/downloads/*.csv
 !docs/downloads/*.zip
 !docs/downloads/*.xlsx
-
-
-# capturas e perfis de teste
-_shots/

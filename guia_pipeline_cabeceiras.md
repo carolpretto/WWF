@@ -1,4 +1,4 @@
-# Guia de reconstrução — Pastagens nas Cabeceiras do Pantanal (CARs do MT/MS)
+﻿# Guia de reconstrução — Pastagens nas Cabeceiras do Pantanal (CARs do MT/MS)
 
 **Projeto:** SC 006284 — WWF-Brasil / LAPIG-UFG · Mapeamento de pastagens (2020–2026)
 **Documento gerado em:** 01/12/2026 · **Atualizar este arquivo ao avançar etapas**
@@ -21,7 +21,7 @@
 **Documentos-fonte do escopo:**
 - `2026_CartaConvite_MapeamentoPastagens_LAPIG_CabeceirasMT_SC 006284.pdf` — 6 demandas da carta
 - Especificação executiva (colada pelo usuário, 30/11/2026) — "Análise da dinâmica das pastagens nas regiões de cabeceiras de MT", com **11 itens** e prioridade de execução no item 11. **Este documento é quem manda.**
-- `metodologia_pastagens_cabeceiras_mt.md` e `..._cientifica_v2.md` — metodologia da proposta técnica
+- `documentacao/metodologia_pastagens_cabeceiras_mt.md` e `documentacao/..._cientifica_v2.md` — metodologia da proposta técnica
 
 **Procedência dos dados:**
 - CARs: portal **car.gov.br (SICAR)**, download **30/11/2026** → `CAR_MT.zip` / `CAR_MS.zip` → `AREA_IMOVEL_1.shp` (EPSG:4674, SIRGAS 2000)
@@ -41,7 +41,7 @@
 | Plataforma GitHub Pages | ✅ `docs/` (5 abas), publicada em `carolpretto/WWF` (Pages a partir de `/docs`) |
 | Planilhas por CAR | ✅ vigor 2000–2025 (54.276 imóveis), uso 1985–2025 (69.713), conversões por código, porção DENTRO |
 | Estatísticas por bioma/estado | ✅ uso oficial (agrobr/MapBiomas) + vigor e ganho/perda dos CARs ativos |
-| Estatísticas municipais oficiais | 🔄 `_tools/fetch_terr_municipios.py` (80 municípios) → `docs/data/terr_municipios.json` |
+| Estatísticas municipais oficiais | 🔄 `_tools/dados/fetch_terr_municipios.py` (80 municípios) → `docs/data/terr_municipios.json` |
 | Vigor territorial (território inteiro) | ❌ indisponível: não há planilha oficial de vigor por bioma/UF e o GEE está em modo restrito. Substituto na plataforma: vigor somando os **CARs ativos** do bioma/UF/município |
 
 **Modo restrito do GEE:** ambos os projetos (`anapretto-510216`, `mestrado-manejo`, `anapretto`) já estouraram a cota não-comercial; exports novos não progridem. Não insistir em reenviar tarefas — concluir o que falta com dados locais/planilhas oficiais.
@@ -74,14 +74,14 @@ LOCAL (o corpo do trabalho; zero GEE)
 
 ### Passo 1 — Verificar fila GEE
 ```powershell
-python -I -W ignore "C:\Users\anaca\Desktop\WWF\_tools\gee_status.py"   # (ajustar prefixo p/ cov_/vig_ se preciso)
-python -I -W ignore "C:\Users\anaca\Desktop\WWF\_tools\gee_watch_tasks.py"   # roda e avisa quando todas terminarem
+python -I -W ignore "C:\Users\anaca\Desktop\WWF\_tools\gee\gee_status.py"   # (ajustar prefixo p/ cov_/vig_ se preciso)
+python -I -W ignore "C:\Users\anaca\Desktop\WWF\_tools\gee\gee_watch_tasks.py"   # roda e avisa quando todas terminarem
 ```
 Estado esperado: 23 tasks `cov_c11_*` + `vig_c11_*`. Se alguma FAILED, re-enviar só ela via `raster_export_driver.py`.
 
 ### Passo 2 — Baixar tifs do Drive e apagar do Drive (Drive não pode encher)
 ```powershell
-python -I -W ignore "C:\Users\anaca\Desktop\WWF\_tools\gee_download_drive.py"
+python -I -W ignore "C:\Users\anaca\Desktop\WWF\_tools\gee\download_tif.py"
 ```
 ⚠️ O script atual procura `.csv` — adaptar para baixar tifs + `Delete` após download (API Drive: `files.delete`). Destino local: `C:\Users\anaca\Desktop\WWF\rasters_c11\` (criar).
 
@@ -176,3 +176,4 @@ Novo script: `_tools\motor_analise.py`. Esqueleto recomendado:
 - Filtro de geometria: 480 CARs degenerados excluídos das métricas raster (documentar)
 - Conversão definida como transição anual (sem persistência no destino, por padrão)
 - Sem porcentagens — áreas em hectares
+

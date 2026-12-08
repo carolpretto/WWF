@@ -1,4 +1,4 @@
-# Site — Pastagens nas Cabeceiras do Pantanal
+﻿# Site — Pastagens nas Cabeceiras do Pantanal
 
 Página estática (HTML/JS) publicada via **GitHub Pages**. Conteúdo:
 
@@ -47,7 +47,8 @@ não está no repositório.
 Regenerar após nova exportação/série:
 
 ```powershell
-python -I _tools\build_site_data.py     # séries regionais + amostra + mapa
-python -I _tools\build_car_lookup.py    # consulta por CAR (shards)
-python -I _tools\render_annual_maps.py  # mapas anuais (PNG)
+python -I _tools\site\build_site_data.py     # séries regionais + amostra + mapa
+python -I _tools\site\build_car_lookup.py    # consulta por CAR (shards)
+python -I _tools\site\render_annual_maps.py  # mapas anuais (PNG)
 ```
+

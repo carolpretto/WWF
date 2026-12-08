@@ -1,46 +1,40 @@
 # Pastagens nas Cabeceiras do Pantanal — WWF-Brasil (SC 006284)
 
-Análise da dinâmica das pastagens nas regiões de cabeceiras de Mato Grosso com base na
-Coleção 11 do MapBiomas (30 m): extensão anual, vigor, persistência do vigor,
-transições e conversão para outros usos — na paisagem das Cabeceiras do Pantanal,
-por região, e por imóvel rural cadastrado no CAR (FULL e porção DENTRO da paisagem).
+Análise da dinâmica das pastagens nas cabeceiras do Pantanal (MT/MS) com a Coleção 11 do
+MapBiomas (30 m): extensão anual, condição de vigor, persistência, transições e conversão
+para outros usos — na paisagem e por imóvel do CAR.
 
 ## Estrutura da pasta
 
 | Caminho | Conteúdo |
 |---|---|
-| `guia_pipeline_cabeceiras.md` | **Guia operacional** — estado atual, passo a passo, armadilhas e pendências |
-| `README.md` | Este arquivo |
-| `metodologia_pastagens_cabeceiras_mt*.md` | Metodologia da proposta técnica |
-| `laudo_avaliacao_melhorias_sc006284.md` | Laudo de avaliação |
-| `_tools/` | Scripts do pipeline (Python: Earth Engine, geopandas, rasterio, numpy) |
-| `_refs/` | Textos de referência (ATBDs) |
-| `CAR_MT.zip` / `CAR_MS.zip` | Base SICAR baixada em 30/11/2026 (não versionada) |
-| `CAR_Cabeceiras` | GPKG do recorte dos CARs na paisagem (não versionado) |
+| `guia_pipeline_cabeceiras.md` | **Guia operacional** — estado, passo a passo, armadilhas, pendências |
+| `docs/` | Site publicado (GitHub Pages, `/docs`): HTML/JS estático + dados JSON + downloads |
+| `_tools/` | Scripts do pipeline, organizados por função (ver `_tools/README.md`) |
+| `documentacao/` | Metodologia, laudo, instruções do site e referências (ATBDs) |
+| `dados_entrada/` | Entradas pontuais (ex.: lista de CARs solicitados pela LAPIG) |
+
+Dados pesados ficam **fora do git** (tifs, shapefiles, CSVs, planilhas e entregas locais —
+ver `.gitignore`): `CAR_MT/`, `CAR_MS/`, `rasters_c11/`, `csv_v1/`, `entregas/`.
 
 ## Fluxo de dados
 
-1. **SICAR** (car.gov.br, 30/11/2026) → recorte pela paisagem → 85.116 CARs únicos (84.636 sólidos);
-2. **GEE** (projeto `mestrado-manejo`) → 23 GeoTIFFs recortados na união CARs+paisagem:
-   cobertura Col. 11 1985–2025 e vigor 2000–2025 (EPSG:5880, 30 m, 3 anos por arquivo);
-3. **Local** → rasterização dos CARs na grade dos tifs + contagem de hectares (numpy);
-4. **Saída** → tabelas por CAR × ano em hectares (sem porcentagens), preservando códigos
-   originais de uso e os agrupamentos da especificação.
+1. **SICAR** (car.gov.br, 30/11/2026) → recorte pela paisagem → 85.116 CARs (69.713 ativos).
+2. **GEE** → rasters recortados na união CARs+paisagem: cobertura 1985–2025 e vigor
+   2000–2025 (EPSG:5880, 30 m). Os TIFFs são lidos localmente por `_tools/tiff_lzw_reader.py`
+   (leitor LZW puro em Python, usado porque o rasterio está bloqueado pelo Windows).
+3. **Local** → rasterização dos CARs + contagem de hectares (numpy).
+4. **Saída** → tabelas por CAR × ano em hectares, planilhas de download e dados do site.
 
-## Site de análises (GitHub Pages)
+## Site
 
-A pasta **`docs/`** contém a página pública do projeto (HTML/JS estático, sem build):
+`docs/` é servido pelo GitHub Pages a partir de `master /docs`:
+Início, Análise geral, Consulta por CAR, Downloads e Metodologia.
+Regeneração: `_tools/site/build_site_data.py`, `build_car_lookup.py`,
+`build_car_solicitados_site.py`, `render_*_maps.py` e `agg_*.py`.
 
-- filtros por **ano**, **classe de uso** e **município**;
-- matriz classe × ano e composição do uso da terra;
-- mapas anuais de uso e de vigor (seção "Acompanhe a mudança");
-- **consulta por CAR ativo** (código completo) com gráficos e downloads em PNG/CSV.
+## Repositório
 
-Para publicar: **Settings → Pages → Deploy from a branch → master / /docs**.
-Instruções detalhadas em `docs/LEIA-ME.md`; regeneração dos dados em
-`_tools/build_site_data.py`, `_tools/build_car_lookup.py` e `_tools/render_annual_maps.py`.
-
-## Dados e privacidade
-
-Os zips, GPKG, tifs e CSVs **não são versionados** (ver `.gitignore`). O repositório
-guarda apenas código e documentação; a planilha por CAR é entrega interna do projeto.
+Versiona apenas código, site e documentação. Planilhas publicadas (zip/xlsx) entram por
+exceção em `docs/downloads/`. Scripts antigos e dependências vendorizadas foram retirados do
+controle de versão e mantidos apenas no disco em `_tools/_legado/` e `_tools/_vendor/`.
