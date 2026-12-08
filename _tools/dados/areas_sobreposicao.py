@@ -1,4 +1,4 @@
-"""Área dos CARs com e sem sobreposição (para todos os imóveis do recorte).
+﻿"""Área dos CARs com e sem sobreposição (para todos os imóveis do recorte).
   area_cadastro_ha      = área integral do polígono (com sobreposição)
   area_sobreposta_ha    = área coberta por outros CARs (união das interseções)
   area_sem_sobreposicao_ha = area_cadastro - area_sobreposta
@@ -15,7 +15,7 @@ OUT = ROOT + r'\entregas\tabelas'
 
 cars = gpd.read_file(ROOT + r'\CAR_Cabeceiras', layer='CAR_Cabeceiras').drop_duplicates('cod_imovel').to_crs(5880)
 cars['cod_imovel'] = cars.cod_imovel.astype(str).str.upper()
-cars['area_ha'] = cars.area / 1e4
+cars['area_ha'] = shapely.area(cars.geometry.values) / 1e4
 cars = cars[cars.area_ha >= 0.5].reset_index(drop=True)
 cars['g'] = shapely.set_precision(shapely.simplify(cars.geometry.values, 1.0), 1.0)
 cars = cars[shapely.is_valid(cars.g.values)].reset_index(drop=True)
@@ -44,18 +44,23 @@ for idx, geoms in by.items():
     if idx % 20000 == 0:
         print('  %d/%d | %.1f min' % (idx, n, (time.time() - t0) / 60), flush=True)
 
+area_g = shapely.area(g)
+sobrep = np.minimum(sobrep, area_g)   # precisão: interseção não pode exceder o polígono
+
 out = pd.DataFrame({
     'cod_imov': cars.cod_imovel.values,
     'municipio': cars.municipio.values,
     'uf': cars.uf.values,
     'status': cars.ind_status.values,
-    'area_cadastro_ha': cars.area_ha.round(2).values,
+    'area_cadastro_ha': (area_g / 1e4).round(2),
     'area_sobreposta_ha': (sobrep / 1e4).round(2),
-    'area_sem_sobreposicao_ha': ((cars.area_ha.values * 1e4 - sobrep) / 1e4).round(2),
-    'pct_sobreposta': (100 * sobrep / (cars.area_ha.values * 1e4)).round(2),
+    'area_sem_sobreposicao_ha': ((area_g - sobrep) / 1e4).round(2),
+    'pct_sobreposta': (100 * sobrep / area_g).round(2),
     'n_sobreposicoes': [len(by.get(i, [])) for i in range(n)],
 })
 out.to_csv(OUT + r'\areas_por_car.csv', index=False, encoding='utf-8-sig')
 print('ok:', out.shape, '| %.1f min' % ((time.time() - t0) / 60))
 print(out[['area_cadastro_ha', 'area_sobreposta_ha', 'pct_sobreposta']].describe().round(2).to_string())
 print('CARs com sobreposição > 0,5 ha:', int((out.area_sobreposta_ha > 0.5).sum()))
+
+
