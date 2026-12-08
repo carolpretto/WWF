@@ -29,15 +29,17 @@ print('features:', len(sub))
 FC = ee.FeatureCollection([ee.Feature(ee.Geometry(g.simplify(0.0001).__geo_interface__), {'cod': c})
                            for c, g in zip(sub.cod_imovel, sub.geometry)])
 vig = ee.Image('projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_pasture_vigor_v1')
+cov = ee.Image('projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_coverage_v3')
 
 t0 = time.time()
 res = {}
 CH = 40
 bands = []
 for y in NOVOS:
+    past = cov.select(f'classification_{y}').eq(15)      # vigor só dentro da pastagem (mesma regra dos rasters locais)
     b = vig.select(f'classification_{y}')
     for k, nome in ((1, 'baixo'), (2, 'medio'), (3, 'alto')):
-        bands.append((f'{nome}_{y}', b.eq(k)))
+        bands.append((f'{nome}_{y}', past.multiply(b.eq(k))))
 for i in range(0, len(bands), CH):
     chunk = bands[i:i + CH]
     img = ee.Image.cat([b.rename(n) for n, b in chunk])
@@ -51,10 +53,12 @@ for i in range(0, len(bands), CH):
     print('bloco %d-%d/%d | %.0f s' % (i + 1, min(i + CH, len(bands)), len(bands), time.time() - t0), flush=True)
 
 # monta colunas
+# o produto de vigor é mascarado fora da pastagem: o "mean" do EE é a fração DENTRO
+# da pastagem válida -> multiplicar pela área de pastagem do ano (não pela área total)
 for nome in ('baixo', 'medio', 'alto'):
     for y in NOVOS:
         col = f'vigor_{nome}_{y}'
-        main[col] = [round(float(res.get(c, {}).get(f'{nome}_{y}') or 0) * float(area.get(c, 0) or 0), 1)
+        main[col] = [round(float(res.get(c, {}).get(f'{nome}_{y}') or 0) * float(main.loc[main.cod_imov == c, f'pasto_{y}'].iloc[0] or 0), 1)
                      for c in main.cod_imov]
 for y in NOVOS:
     main[f'sem_classe_{y}'] = (main[f'pasto_{y}'] -

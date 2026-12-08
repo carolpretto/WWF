@@ -22,7 +22,7 @@ GRUPOS = ['pastagem', 'soja', 'outras_culturas', 'silvicultura', 'mosaico',
 ANCH = [1985, 2000, 2010, 2015, 2020, 2025]
 PAIRS = [(1985, 2025), (2000, 2025), (2020, 2025)]
 ANOS = list(range(1985, 2026))
-VIG_YEARS = [2000, 2001, 2002] + list(range(2019, 2026))
+VIG_YEARS = list(range(2000, 2026))
 
 main = pd.read_excel(XL, 'faltantes', dtype={'cod_imov': str})
 uso = pd.read_excel(XL, 'uso_grupos', dtype={'cod_imov': str})
