@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    Cabeceiras do Pantanal — estilo da plataforma
    ============================================================ */
 :root{
@@ -286,4 +286,15 @@ tbody tr:hover{background:#f9fbfa}
 
 /* mapas anuais: altura fixa e proporcional */
 #map-uso-img,#map-vig-img{height:480px;width:100%;object-fit:contain;background:#fff}
+
+
+/* ---------- realização (logos institucionais) ---------- */
+.partners{
+  display:flex;align-items:center;justify-content:center;gap:16px;
+  margin:10px 0 0;padding:7px 12px;background:var(--white);
+  border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)
+}
+.partners span{font-size:10.5px;letter-spacing:.7px;text-transform:uppercase;color:#8a9a90;font-weight:700}
+.partners img{height:30px;width:auto;display:block}
+.partners .sep{width:1px;height:20px;background:var(--line);display:block}
 
