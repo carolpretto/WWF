@@ -48,7 +48,7 @@ def hist(band, prop, label):
     info = feats.getInfo()
     out = {}
     for f in info['features']:
-        raw = f['properties'].get(prop) or {}
+        raw = f['properties'].get('histogram') or f['properties'].get(prop) or {}
         out[f['properties']['cod']] = {int(round(float(k))): float(v) for k, v in raw.items()}
     print('  %s | %.0f s' % (label, time.time() - t0), flush=True)
     return out
@@ -172,5 +172,6 @@ with pd.ExcelWriter(xl, engine='openpyxl') as w:
     nota.to_excel(w, sheet_name='nota', index=False)
 shutil.copyfile(xl, os.path.join(DL, 'car_solicitados.xlsx'))
 print('ok: %s | %.1f MB | %.1f min | conv %d gp %d tr %d' % (xl, os.path.getsize(xl) / 1e6, (time.time() - t0) / 60, len(conv), len(gp), len(tr)))
+
 
 
