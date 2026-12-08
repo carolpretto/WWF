@@ -48,7 +48,8 @@ def hist(band, prop, label):
     info = feats.getInfo()
     out = {}
     for f in info['features']:
-        out[f['properties']['cod']] = dict(f['properties'].get(prop) or {})
+        raw = f['properties'].get(prop) or {}
+        out[f['properties']['cod']] = {int(round(float(k))): float(v) for k, v in raw.items()}
     print('  %s | %.0f s' % (label, time.time() - t0), flush=True)
     return out
 
@@ -105,7 +106,7 @@ def cnt(dct, key):
 # composição: largura
 for y in ANOS:
     for gi, k in enumerate(GN, start=1):
-        main[f'{k}_{y}'] = [round(cnt(COMP.get(c, {}).get(y, {}), str(gi) if False else gi) * PX, 1) if False else round(COMP.get(c, {}).get(y, {}).get(gi, 0) * PX, 1) for c in codes]
+        main[f'{k}_{y}'] = [round(COMP.get(c, {}).get(y, {}).get(gi, 0) * PX, 1) for c in codes]
 
 # pasto e vigor
 for y in ANOS:
