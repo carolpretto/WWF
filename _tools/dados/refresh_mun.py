@@ -18,7 +18,10 @@ v = pd.read_csv(os.path.join(ROOT, 'docs', 'downloads', 'planilha_vigor.csv'),
                 dtype={'cod_imov': str}, usecols=['municipio', 'uf'])
 alvo = v.groupby('municipio')['uf'].agg(lambda s: s.value_counts().index[0]).reset_index()
 
-old = pd.read_csv(CACHE) if os.path.exists(CACHE) else pd.DataFrame()
+old = pd.read_csv(CACHE) if os.path.exists(CACHE) else pd.DataFrame(
+    columns=['bioma','uf','municipio','classe_id','classe','nivel_0','ano','area_ha'])
+if old.empty:
+    old = pd.DataFrame(columns=['bioma','uf','municipio','classe_id','classe','nivel_0','ano','area_ha'])
 feitos = set(norm(m) for m in old.municipio.unique())
 falta = alvo[~alvo.municipio.map(norm).isin(feitos)]
 print('total:', len(alvo), '| feitos:', len(feitos & set(alvo.municipio.map(norm))), '| faltam:', len(falta))
