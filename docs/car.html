@@ -79,7 +79,7 @@
     <section class="card" style="margin-top:16px">
       <div class="cardhead"><h3>Vigor da pastagem, por ano</h3><button class="btn" id="dl-vigor">PNG</button></div>
       <div class="plot" id="c-vigor"></div>
-      <div class="footnote">Classes baixo, médio e alto vigor (EVI/MODIS, 2000–2025). Vigor não é diagnóstico de degradação.</div>
+      <div class="footnote">Classes baixo, médio e alto vigor (EVI/MODIS, 2019–2025). Vigor não é diagnóstico de degradação.</div>
     </section>
 
     <section class="card" style="margin-top:16px">
@@ -219,12 +219,13 @@ async function mostrar(car, anos, ix, q, ex){
     options:{...baseCfg(), plugins:{...baseCfg().plugins, legend:{display:false}}}
   });
   if (chVigor) chVigor.destroy();
+  const iv = anos.map((y,i)=> y>=2019 ? i : -1).filter(i=>i>=0);
   chVigor = new Chart(cv('c-vigor'), {
     type:'line',
-    data:{labels:anos, datasets:[
-      {label:'Baixo', data:car.v1, borderColor:'#fa6970', backgroundColor:'#fa697099', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
-      {label:'Médio', data:car.v2, borderColor:'#e29a52', backgroundColor:'#f7b47e99', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
-      {label:'Alto', data:car.v3, borderColor:'#44b160', backgroundColor:'#44b16099', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15}]},
+    data:{labels:iv.map(i=>anos[i]), datasets:[
+      {label:'Baixo', data:iv.map(i=>car.v1[i]), borderColor:'#fa6970', backgroundColor:'#fa697099', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
+      {label:'Médio', data:iv.map(i=>car.v2[i]), borderColor:'#e29a52', backgroundColor:'#f7b47e99', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15},
+      {label:'Alto', data:iv.map(i=>car.v3[i]), borderColor:'#44b160', backgroundColor:'#44b16099', fill:true, stack:'v', borderWidth:1.5, pointRadius:0, tension:.15}]},
     options:{...baseCfg(), scales:{...baseCfg().scales, y:{...baseCfg().scales.y, stacked:true}}}
   });
 
@@ -431,9 +432,16 @@ function renderCarExtras(car, ex){
     });
   } else { convEl.innerHTML = '<div class="empty">Sem conversões registradas no período.</div>'; }
 
-  // persistência
-  $('pers-car').textContent = (ex && ex.pers != null)
-    ? `${fmt1(ex.pers)}% da área de pastagem com vigor válido na série 2000–2025`
+  // persistência (somente 2019-2025, como no restante da interface)
+  const an = carAtual?.anos || [];
+  let lowS = 0, totS = 0;
+  for (let i = 0; i < an.length; i++){
+    if (an[i] < 2019) continue;
+    lowS += (car.v1[i] || 0);
+    totS += (car.v1[i] || 0) + (car.v2[i] || 0) + (car.v3[i] || 0);
+  }
+  $('pers-car').textContent = totS > 0
+    ? `${fmt1(100*lowS/totS)}% da área de pastagem com vigor válido na série 2019–2025`
     : 'não disponível';
 
   // Sankey

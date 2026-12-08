@@ -150,8 +150,8 @@
   <section class="card" style="margin-top:16px">
     <div class="cardhead"><h3>Persistência de baixo vigor nos imóveis</h3><span class="subtle" id="pers-med"></span></div>
     <div class="plot" id="c-pers" style="height:280px"></div>
-    <div class="footnote">Distribuição dos imóveis pelo percentual da pastagem em baixo vigor ao longo da
-      série 2000–2025 (percentual calculado sobre a área com vigor válido no período).</div>
+    <div class="footnote">Distribuição dos imóveis pelo percentual da pastagem em baixo vigor na
+      série 2019–2025 (percentual calculado sobre a área com vigor válido no período).</div>
   </section>
 
   <section class="card" style="margin-top:16px">
@@ -214,7 +214,7 @@
       (IBGE) — inclui todas as áreas do território, com ou sem CAR.</div>
     <div class="card" style="margin:14px 0 0">
       <div class="cardhead"><h3>Vigor da pastagem no território</h3>
-        <span class="subtle">soma dos imóveis ativos (CAR) · 2000–2025</span></div>
+        <span class="subtle">soma dos imóveis ativos (CAR) · 2019–2025</span></div>
       <div class="plot" id="terr-vigor" style="min-height:340px"></div>
       <div class="footnote" id="terr-vigor-nota"></div>
     </div>
@@ -354,7 +354,7 @@ function recorteGP(){
 function semRecorte(){ return !(state.mun || state.bio || state.uf); }
 
 function anosReg(){ return Object.keys(REG.anos).map(Number).sort((a,b)=>a-b); }
-function anosVigor(){ return Object.keys(AM.anos).map(Number).sort((a,b)=>a-b); }
+function anosVigor(){ return Object.keys(AM.anos).map(Number).filter(y => y >= 2019).sort((a,b)=>a-b); }
 function grupo(k, y){ return REG.anos[y]?.grupos?.[k] ?? 0; }
 function classe(k, y){ return REG.anos[y]?.classes?.[k] ?? 0; }
 
@@ -389,7 +389,7 @@ function kpis(){
   cards.push([`Pastagem (${y}) — CARs ativos`, fmt(pastCar)+' ha']);
   if (semRecorte()) cards.push([`Vegetação nativa (${y}) — paisagem`, fmt(grupo('natural', y))+' ha']);
   if (semRecorte()) cards.push([`Agricultura (${y}) — paisagem`, fmt(grupo('agricultura', y))+' ha']);
-  cards.push(['Pasto em vigor baixo', totV ? fmt1(100*baixo/totV)+'%' : 'não aplicável']);
+  cards.push(['Pasto em vigor baixo', (y < 2019 || !totV) ? 'não aplicável' : fmt1(100*baixo/totV)+'%']);
   $('kpis').innerHTML = cards.map(([l,v])=>`<div class="kpi"><div class="klabel">${l}</div><div class="num" style="font-size:22px;font-weight:650">${v}</div></div>`).join('');
 }
 
@@ -546,7 +546,7 @@ function recorteVP(kind){
 function renderVP(){
   if (!VP) return;
   const pairSel = document.getElementById('vp-pair');
-  const pairs = VP.pares || [];
+  const pairs = (VP.pares || []).filter(([i, f]) => i >= 2019 && f >= 2019);
   if (pairSel && !pairSel.options.length){
     pairs.forEach(([i, f]) => pairSel.add(new Option(`${i} → ${f}`, `${i}-${f}`)));
     if (pairs.length){
@@ -583,7 +583,7 @@ function drawVPMat(){
 function renderBalanco(){
   const b = recorteVP('balanco');
   if (!b || !Object.keys(b).length) return;
-  const inis = Object.keys(b).map(Number).sort((x, y) => x - y);
+  const inis = Object.keys(b).map(Number).filter(x => x >= 2019).sort((x, y) => x - y);
   const labels = inis.map(i => `${i}→${b[i].f}`);
   if (charts.bal) charts.bal.destroy();
   charts.bal = new Chart(cv('c-bal'), {
@@ -598,15 +598,9 @@ function renderBalanco(){
 
 function chartPersistencia(){
   let d = null;
-  if (VP && VP.persistencia){
-    d = state.mun ? findKey(VP.persistencia.municipios, state.mun)
-      : state.bio ? findKey(VP.persistencia.biomas, state.bio) : VP.persistencia.regiao;
-  }
-  if (!d){
-    if (!PERS){ $('c-pers').innerHTML = '<div class="empty">Persistência em processamento.</div>'; return; }
-    d = state.mun ? findKey(PERS.municipios, state.mun)
-      : state.bio ? findKey(PERS.biomas, state.bio) : PERS.regiao;
-  }
+  if (!PERS){ $('c-pers').innerHTML = '<div class="empty">Persistência em processamento.</div>'; return; }
+  d = state.mun ? findKey(PERS.municipios, state.mun)
+    : state.bio ? findKey(PERS.biomas, state.bio) : PERS.regiao;
   if (!d || !d.faixas){ $('c-pers').innerHTML = '<div class="empty">Sem dados para o recorte.</div>'; return; }
   $('pers-med').textContent = `mediana: ${fmt1(d.mediana)}% · ${fmt(d.n_cars)} imóveis`;
   if (charts.pers) charts.pers.destroy();
@@ -643,7 +637,7 @@ function chartConversao(){
 function chartConvVigor(){
   const cvd = recorteVP('conv_vigor');
   if (cvd && cvd.length){
-    const crops = cvd.filter(r => r.grupo === 'soja' || r.grupo === 'outras_culturas');
+    const crops = cvd.filter(r => (r.grupo === 'soja' || r.grupo === 'outras_culturas') && r.ano >= 2019);
     const anos = [...new Set(crops.map(r => r.ano))].sort((a, b) => a - b);
     const val = (a, k) => crops.filter(r => r.ano === a && r.vigor === k).reduce((s, r) => s + r.ha, 0);
     if (charts.cvv) charts.cvv.destroy();
@@ -660,8 +654,8 @@ function chartConvVigor(){
   }
   if (!CVV){ $('c-convvig').innerHTML = '<div class="empty">Estimativa em processamento.</div>'; return; }
   const key = state.mun ? 'mun:' + state.mun : (state.bio ? 'bio:' + state.bio : 'regiao');
-  let rows = (CVV.dados || []).filter(d => d.recorte === key);
-  if (!rows.length) rows = (CVV.dados || []).filter(d => d.recorte === 'regiao');
+  let rows = (CVV.dados || []).filter(d => d.recorte === key && d.ano >= 2019);
+  if (!rows.length) rows = (CVV.dados || []).filter(d => d.recorte === 'regiao' && d.ano >= 2019);
   const anos = rows.map(d => d.ano);
   if (charts.cvv) charts.cvv.destroy();
   charts.cvv = new Chart(cv('c-convvig'), {
@@ -700,6 +694,7 @@ function renderScatter(){ /* removido a pedido */ }
 
 function renderMun100(){
   if (!AGG || !AGG.municipios) return;
+  if (state.ref < 2019){ document.getElementById('mun100').innerHTML = '<div class="empty">Vigor disponível a partir de 2019.</div>'; return; }
   const ref = String(state.ref);
   let rows = Object.entries(AGG.municipios).map(([m, d]) => {
     const s = d.serie?.[ref];
@@ -734,6 +729,7 @@ function renderMun100(){
 function renderRanking(){
   if (!AGG && !AGU) return;
   const metric = document.getElementById('rank-metric').value;
+  if (metric === 'low' && state.ref < 2019){ document.getElementById('rank').innerHTML = '<div class="empty">Vigor disponível a partir de 2019.</div>'; return; }
   const ref = String(state.ref);
   const idx = state.ref - (AGU?.anos?.[0] ?? 1985);
   const muns = new Set([...Object.keys(AGG?.municipios || {}), ...Object.keys(AGU?.municipios || {})]);
@@ -765,18 +761,19 @@ function renderRanking(){
 
 function tabelaMunicipios(){
   const ref = String(state.ref);
+  const vigOk = state.ref >= 2019;
   let rows = [];
   if (AGG && AGG.municipios){
     rows = Object.entries(AGG.municipios).map(([nome,m])=>{
       const s = m.serie[ref] || {};
       const b = s.baixo_ha||0, md = s.medio_ha||0, a = s.alto_ha||0, tv = b+md+a;
-      return [nome, m.n_cars, s.pasto_ha||0, tv ? (100*b/tv) : null];
+      return [nome, m.n_cars, s.pasto_ha||0, (vigOk && tv) ? (100*b/tv) : null];
     }).filter(r => r[2] > 0).sort((x,y) => y[2]-x[2]).slice(0, 30);
   } else {
     rows = AM.municipios.map(m=>{
       const s = m.serie[ref] || {};
       const b = s.baixo_ha||0, md = s.medio_ha||0, a = s.alto_ha||0, tv = b+md+a;
-      return [m.nome, m.cars, s.pasto_ha||0, tv ? (100*b/tv) : null];
+      return [m.nome, m.cars, s.pasto_ha||0, (vigOk && tv) ? (100*b/tv) : null];
     }).sort((x,y) => y[2]-x[2]);
   }
   $('t-mun').innerHTML = '<thead><tr><th>Município</th><th class="num">CARs</th><th class="num">Pasto (ha)</th><th class="num">Pasto em vigor baixo</th></tr></thead><tbody>' +
@@ -811,7 +808,7 @@ function mapas(){
   }
   function valsVigor(y){
     const s = (AGG?.regiao?.serie?.[String(y)]) || (AM?.anos?.[String(y)]);
-    if (!s){ $('val-vigor').innerHTML = '<span>Vigor disponível a partir de 2000.</span>'; return; }
+    if (!s){ $('val-vigor').innerHTML = '<span>Vigor disponível a partir de 2019.</span>'; return; }
     const b=s.baixo_ha||0, m=s.medio_ha||0, a=s.alto_ha||0, t=(b+m+a)||1;
     $('val-vigor').innerHTML = [['#fa6970','Baixo',b],['#f7b47e','Médio',m],['#44b160','Alto',a]]
       .map(([c,l,v])=>`<span><i style="background:${c}"></i>${l}: <b>${fmt(v)}</b> ha (${fmt1(100*v/t)}%)</span>`).join('')
@@ -1054,8 +1051,8 @@ function renderAll(){
         + 'não representa o território inteiro.';
       return;
     }
-    const anos = Object.keys(v.serie).map(Number).sort((a,b)=>a-b);
-    const yRef = Math.min(2025, Math.max(anos[0], +anoSel.value || 2025));
+    const anos = Object.keys(v.serie).map(Number).filter(y => y >= 2019).sort((a,b)=>a-b);
+    const yRef = Math.min(2025, Math.max(2019, +anoSel.value || 2025));
     const dados = { baixo: [], medio: [], alto: [] };
     anos.forEach(a => {
       const s = v.serie[String(a)] || {};
